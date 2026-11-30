@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>POE 裝備統計助手 V3.5.0</title>
+<title>POE 裝備統計助手 V3.5.1</title>
 <style>
 :root{
   --page-bg:#0b0a09;
@@ -104,9 +104,10 @@ a:hover{text-decoration:underline;color:#fff0cf}
 .app-shell{display:flex;min-height:calc(100vh - 56px);position:relative}
 .sidebar{
   width:236px;flex:none;
+  position:sticky;top:56px;height:calc(100vh - 56px);align-self:flex-start;
   background:linear-gradient(180deg,#141210 0%,#0e0c0a 100%);
   border-right:1px solid var(--border);
-  user-select:none;transition:width .2s ease;overflow:hidden;
+  user-select:none;transition:width .2s ease;overflow-x:hidden;overflow-y:auto;
 }
 .sidebar.collapsed{width:0;border-right:0;pointer-events:none;overflow:hidden}
 .side-group{border-bottom:1px solid #241e18}
@@ -449,7 +450,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
 .realm-pill.tw{background:rgba(200,162,90,.2);color:#f3d89d;border:1px solid rgba(200,162,90,.48)}
 .realm-pill.en{background:rgba(68,100,145,.28);color:#9ec4f7;border:1px solid rgba(116,162,222,.5)}
 
-/* Market Auto-Monitor View (V3.5.0) */
+/* Market Auto-Monitor View (V3.5.1) */
 .notify-grid{display:grid;grid-template-columns:1fr 1.25fr;gap:14px}
 .notify-box{background:#110f0d;border:1px solid #3c3125;border-radius:6px;padding:14px 16px}
 .notify-box h3{margin:0 0 6px;font-family:var(--font-serif);font-size:15px;color:var(--gold-hi)}
@@ -475,6 +476,46 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
   vertical-align:middle;
 }
 
+
+/* Manual Monitor Modal (V3.5.1) */
+.modal-card.dialog-lg{width:min(860px,100%)}
+.manual-grid-top{display:grid;grid-template-columns:130px 160px 1fr;gap:11px;align-items:start}
+.manual-grid-sub{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:11px;align-items:start}
+.ac-wrap{position:relative}
+.ac-menu{
+  position:absolute;top:40px;left:0;right:0;z-index:260;
+  background:#141210;border:1px solid var(--border-gold-hi);border-radius:5px;
+  box-shadow:0 10px 26px rgba(0,0,0,.85);max-height:240px;overflow-y:auto;
+}
+.ac-item{
+  padding:8px 12px;cursor:pointer;border-bottom:1px solid #26201a;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.ac-item:last-child{border-bottom:0}
+.ac-item:hover{background:rgba(200,162,90,.14)}
+.ac-item-zh{font-weight:700;color:var(--gold-hi);font-size:14px}
+.ac-item-en{color:var(--text-muted);font-size:12px}
+.stat-search-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.stat-results-box{
+  margin-top:9px;border:1px solid #3f3326;border-radius:5px;
+  max-height:220px;overflow-y:auto;background:#0d0c0a;
+}
+.stat-res-row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:8px 11px;border-bottom:1px solid #241e18;
+}
+.stat-res-row:last-child{border-bottom:0}
+.stat-res-row:hover{background:rgba(200,162,90,.09)}
+.selected-mod-card{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:9px 11px;border:1px solid #3c3125;border-radius:5px;
+  background:#110f0d;margin-bottom:8px;
+}
+.selected-mod-card:hover{border-color:#6e5638}
+.selected-mod-text{flex:1;min-width:200px}
+.selected-mod-ranges{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.selected-mod-ranges input{width:76px;height:30px;text-align:center;font-size:13px;padding:3px 6px}
+
 @media(max-width:900px){
   .notify-grid{grid-template-columns:1fr}
   .sidebar{position:fixed;top:56px;bottom:0;left:0;z-index:95;box-shadow:4px 0 18px rgba(0,0,0,.75)}
@@ -482,6 +523,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
   .db-grid{grid-template-columns:1fr}
 }
 @media(max-width:640px){
+  .manual-grid-top,.manual-grid-sub{grid-template-columns:1fr}
   .equip-grid{grid-template-columns:1fr}
   .topbar{height:auto;min-height:56px;padding:8px 12px;flex-wrap:wrap}
   .top-divider{display:none}
@@ -500,7 +542,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     <div class="brand">
       <span class="brand-logo">P</span>
       <span>POE 裝備統計</span>
-      <span class="ver-pill">V3.5.0</span>
+      <span class="ver-pill">V3.5.1</span>
     </div>
   </div>
   <div class="topbar-right">
@@ -632,7 +674,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       </div>
     </section>
 
-    <!-- View 4: Market Auto-Monitor (V3.5.0) -->
+    <!-- View 4: Market Auto-Monitor (V3.5.1) -->
     <div id="view-monitor" hidden>
       <section class="card">
         <div class="card-header">
@@ -682,6 +724,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
         <div class="card-header">
           <h2 class="card-title">⏱ 監控中的裝備清單（每 10 分鐘自動檢查）</h2>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn btn-gold btn-sm" id="openManualMonitorBtn">+ 手動新增監控</button>
             <button type="button" class="btn btn-amber btn-sm" id="setAllSecurableBtn" title="將所有監控切換為「即刻購買」並重建賣場連結">全部轉為即刻購買</button>
             <button type="button" class="btn btn-sky btn-sm" id="checkAllMonitorsBtn">立即全部檢查一次</button>
           </div>
@@ -965,6 +1008,115 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       <div style="display:flex;gap:8px">
         <button type="button" class="btn btn-danger btn-sm" id="clearAllDbBtn">🗑 清空所有資料庫快取</button>
         <button type="button" class="btn btn-gold btn-sm" id="doneDbModalBtn">完成</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Manual Add Monitor Modal (V3.5.1) -->
+<div class="modal-backdrop" id="manualMonitorModal" hidden>
+  <div class="modal-card dialog-lg">
+    <div class="modal-head">
+      <h3>➕ 手動新增裝備與詞綴監控</h3>
+      <button type="button" class="btn btn-default btn-xs" id="closeManualMonitorModal">關閉 ✕</button>
+    </div>
+    <div class="modal-body">
+      <!-- Step 1 -->
+      <div class="db-section">
+        <div class="db-section-head">
+          <h4>① 設定監控裝備與伺服器</h4>
+          <span class="hint-text" style="margin:0">輸入中文或英文關鍵字可即時搜尋官方裝備名稱</span>
+        </div>
+        <div class="manual-grid-top">
+          <div>
+            <label class="form-label" for="manualRealm">伺服器</label>
+            <select id="manualRealm">
+              <option value="tw">台服</option>
+              <option value="en">國際服</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label" for="manualKind">裝備分類</label>
+            <select id="manualKind">
+              <option value="unique">傳奇裝備 / 珠寶</option>
+              <option value="rare">稀有裝備（基底或純詞綴）</option>
+              <option value="gem">技能寶石</option>
+            </select>
+          </div>
+          <div class="ac-wrap">
+            <label class="form-label" for="manualItemName" id="manualItemLabel">傳奇裝備名稱（中／英文皆可）</label>
+            <input type="text" id="manualItemName" autocomplete="off" placeholder="輸入關鍵字搜尋，例如：看守之眼、獵首、Mageblood...">
+            <div class="ac-menu" id="manualItemMenu" hidden></div>
+          </div>
+        </div>
+        <div class="manual-grid-sub">
+          <div>
+            <label class="form-label" for="manualLeague">聯盟名稱</label>
+            <input type="text" id="manualLeague" value="巫影密會" placeholder="例如：巫影密會 或 Standard">
+          </div>
+          <div>
+            <label class="form-label" for="manualStatus">交易方式 / 在線狀態</label>
+            <select id="manualStatus">
+              <option value="securable" selected>即刻購買（預設）</option>
+              <option value="available">即刻購買與面對面交易</option>
+              <option value="online">面對面交易（在線）</option>
+              <option value="any">任何（含離線）</option>
+            </select>
+          </div>
+        </div>
+        <div class="hint-text" id="manualItemHint" style="margin-top:8px">支援自動搜尋官方名稱；國際服模式請輸入英文名稱或點選自動完成項目。</div>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="db-section">
+        <div class="db-section-head">
+          <h4>② 搜尋並加入詞綴條件（選填）</h4>
+          <span class="hint-text" style="margin:0">可關鍵字搜尋官方詞綴，或貼上遊戲內 Ctrl+C 複製文字一鍵解析</span>
+        </div>
+        <div class="stat-search-bar">
+          <div style="width:140px;flex:none">
+            <select id="manualStatKind" aria-label="詞綴類型">
+              <option value="all">全部詞綴類型</option>
+              <option value="explicit">外顯詞綴</option>
+              <option value="implicit">固定屬性</option>
+              <option value="fractured">破裂詞綴</option>
+              <option value="crafted">工藝詞綴</option>
+              <option value="enchant">附魔</option>
+              <option value="pseudo">偽造總和</option>
+            </select>
+          </div>
+          <div style="flex:1;min-width:190px">
+            <input type="text" id="manualStatQuery" placeholder="輸入中文或英文詞綴關鍵字，例如：最大生命、暴擊傷害、紀律...">
+          </div>
+          <button type="button" class="btn btn-sky-solid btn-sm" id="manualStatSearchBtn">搜尋詞綴</button>
+        </div>
+        <div class="stat-results-box" id="manualStatResults" hidden></div>
+
+        <details style="margin-top:11px;border-top:1px solid #2e251c;padding-top:9px">
+          <summary style="cursor:pointer;color:#9ec4f7;font-weight:600;font-size:13.5px">📋 或貼上遊戲內 Ctrl+C 複製的物品文字一鍵解析</summary>
+          <div style="margin-top:8px">
+            <textarea id="manualPasteText" style="min-height:95px" placeholder="在遊戲內將滑鼠移到裝備上按 Ctrl+C 複製後貼到這裡（支援台服繁中與國際服英文）..."></textarea>
+            <div style="margin-top:8px">
+              <button type="button" class="btn btn-sky btn-xs" id="manualParseBtn">解析物品名稱與詞綴</button>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="db-section" style="margin-bottom:0">
+        <div class="db-section-head">
+          <h4>③ 已加入的監控詞綴條件（AND）</h4>
+          <span class="summary-text" id="manualSelectedStatCount" style="font-size:13px">已加入 0 條詞綴</span>
+        </div>
+        <div id="manualSelectedList"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-default btn-sm" id="manualResetBtn">清空重填</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn btn-sky btn-sm" id="manualTestSearchBtn">🔍 測試開啟賣場</button>
+        <button type="button" class="btn btn-gold btn-sm" id="manualAddMonitorBtn">🔔 添加至監管名單</button>
       </div>
     </div>
   </div>
@@ -3688,6 +3840,186 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     }catch(e){}
   }
 
+
+  /* =========================================================================
+     10d. Manual Add Monitor Modal Logic (V3.5.1)
+     ========================================================================= */
+  let manualSelectedStats = [];
+  let manualStatSearchCache = [];
+
+  function updateManualItemHint(){
+    const k = $("manualKind") ? $("manualKind").value : "unique";
+    const rlm = $("manualRealm") ? $("manualRealm").value : state.realm;
+    const val = ($("manualItemName") ? $("manualItemName").value : "").trim();
+    const hintEl = $("manualItemHint");
+    if(!hintEl) return;
+    if(k === "unique" && isFoulborn(val, val)){
+      const stripped = rlm === "en" ? resolveEnUniqueQueryName(val) : stripFoulbornZh(val);
+      hintEl.innerHTML = `<span style="color:#ebb366;font-weight:600">⚠️ 提示：此物品為穢生版本，搜尋與監控時將自動以「${esc(stripped || val)}」查詢市集。</span>`;
+      return;
+    }
+    if(k === "unique"){
+      hintEl.textContent = rlm === "en"
+        ? "國際服模式請輸入英文傳奇名稱（或點選自動完成項目）。"
+        : "支援自動搜尋台服官方譯名，也可直接輸入英文原名。";
+    }else if(k === "rare"){
+      hintEl.textContent = "若留空則不限制裝備基底，直接搜尋所有符合下方詞綴條件的稀有裝備。";
+    }else{
+      hintEl.textContent = rlm === "en"
+        ? "國際服模式請輸入英文技能寶石名稱。"
+        : "輸入中文或英文技能寶石名稱。";
+    }
+  }
+
+  function renderManualSelectedStats(){
+    if($("manualSelectedStatCount")) $("manualSelectedStatCount").textContent = `已加入 ${manualSelectedStats.length} 條詞綴`;
+    const host = $("manualSelectedList");
+    if(!host) return;
+    if(!manualSelectedStats.length){
+      host.innerHTML = `<div style="text-align:center;padding:18px;color:var(--text-muted);font-size:13.5px;border:1px dashed #3f3326;border-radius:5px">尚未加入任何詞綴條件（傳奇裝備與寶石可不加詞綴直接監控新上架）</div>`;
+      return;
+    }
+    host.innerHTML = manualSelectedStats.map((st, idx) => {
+      const hasOpt = (st.option !== null && st.option !== undefined);
+      const rangeInputs = hasOpt
+        ? `<button type="button" class="btn btn-danger btn-xs" data-ms-del="${idx}" title="移除">✕</button>`
+        : `<span style="font-size:12px;color:var(--text-muted)">最小 ≥</span>
+           <input type="number" step="any" data-ms-min="${idx}" value="${esc(st.minValue ?? "")}" placeholder="不限">
+           <span style="font-size:12px;color:var(--text-muted)">最大 ≤</span>
+           <input type="number" step="any" data-ms-max="${idx}" value="${esc(st.maxValue ?? "")}" placeholder="不限">
+           <button type="button" class="btn btn-danger btn-xs" data-ms-del="${idx}" title="移除">✕</button>`;
+      return `<div class="selected-mod-card">
+        <div class="selected-mod-text">
+          <div><span class="affix-badge affix-${esc(st.kind || "explicit")}">${esc(st.kindLabel || "外顯")}</span><strong style="color:var(--text-main);font-size:14px">${esc(st.zh)}</strong></div>
+          ${st.en ? `<div style="font-size:12px;color:var(--text-muted);margin-top:2px">${esc(st.en)}</div>` : ""}
+        </div>
+        <div class="selected-mod-ranges">${rangeInputs}</div>
+      </div>`;
+    }).join("");
+
+    host.querySelectorAll("[data-ms-min]").forEach(inp => { inp.oninput = () => { manualSelectedStats[Number(inp.dataset.msMin)].minValue = inp.value; }; });
+    host.querySelectorAll("[data-ms-max]").forEach(inp => { inp.oninput = () => { manualSelectedStats[Number(inp.dataset.msMax)].maxValue = inp.value; }; });
+    host.querySelectorAll("[data-ms-del]").forEach(btn => { btn.onclick = () => { manualSelectedStats.splice(Number(btn.dataset.msDel), 1); renderManualSelectedStats(); }; });
+  }
+
+  function buildManualPayload(){
+    const realm = ($("manualRealm") ? $("manualRealm").value : state.realm) === "en" ? "en" : "tw";
+    const isEn = realm === "en";
+    const kind = $("manualKind") ? $("manualKind").value : "unique";
+    const rawName = ($("manualItemName") ? $("manualItemName").value : "").trim();
+    const league = ($("manualLeague") ? $("manualLeague").value : "").trim();
+    const statusOption = $("manualStatus") ? $("manualStatus").value : "securable";
+
+    if(!league) throw Error("請填入聯盟名稱");
+    if((kind === "unique" || kind === "gem") && !rawName){
+      throw Error(kind === "unique" ? "請輸入或選擇傳奇裝備名稱" : "請輸入或選擇技能寶石名稱");
+    }
+    if(kind === "rare" && !rawName && manualSelectedStats.length === 0){
+      throw Error("稀有裝備請至少填寫基底名稱或加入一條詞綴條件");
+    }
+
+    const statIds = manualSelectedStats.map(s => s.id);
+    const statFilters = manualSelectedStats.map(s => {
+      const obj = {id: s.id};
+      if(s.option !== null && s.option !== undefined){
+        obj.option = s.option;
+      }else{
+        if(s.minValue !== "" && s.minValue !== null && !isNaN(Number(s.minValue))) obj.min = Number(s.minValue);
+        if(s.maxValue !== "" && s.maxValue !== null && !isNaN(Number(s.maxValue))) obj.max = Number(s.maxValue);
+      }
+      return obj;
+    });
+    const condParts = manualSelectedStats.map(s => {
+      if(s.option !== null && s.option !== undefined) return s.zh;
+      const hasMin = s.minValue !== "" && s.minValue !== null && !isNaN(Number(s.minValue));
+      const hasMax = s.maxValue !== "" && s.maxValue !== null && !isNaN(Number(s.maxValue));
+      if(hasMin && hasMax) return `${s.zh} (${s.minValue} ~ ${s.maxValue})`;
+      if(hasMin) return `${s.zh} (≥ ${s.minValue})`;
+      if(hasMax) return `${s.zh} (≤ ${s.maxValue})`;
+      return s.zh;
+    });
+
+    const foulborn = (kind === "unique" && isFoulborn(rawName, rawName));
+    const searchName = kind === "rare"
+      ? (rawName || "自訂稀有裝備")
+      : (foulborn ? (isEn ? resolveEnUniqueQueryName(rawName) : stripFoulbornZh(rawName)) : rawName);
+    const displayName = rawName || (kind === "rare" ? "自訂詞綴稀有裝備" : "自訂裝備");
+    if(foulborn) condParts.unshift(`穢生版本（搜尋「${searchName}」）`);
+
+    return {
+      realm,
+      name: searchName,
+      displayName,
+      isFoulborn: foulborn,
+      league,
+      kind,
+      base: kind === "rare" ? rawName : "",
+      includeName: kind === "rare" && !!rawName,
+      statIds,
+      statFilters,
+      condSummary: condParts.join(" ｜ "),
+      statusOption
+    };
+  }
+
+  async function runManualStatSearch(){
+    const q = ($("manualStatQuery") ? $("manualStatQuery").value : "").trim();
+    const kind = $("manualStatKind") ? $("manualStatKind").value : "all";
+    const box = $("manualStatResults");
+    if(!box) return;
+    if(!q){ box.hidden = true; return; }
+    box.hidden = false;
+
+    const toks = q.toLowerCase().split(/\s+/).filter(Boolean);
+    let results = [];
+    if(db.allTwStatsList.length){
+      results = db.allTwStatsList.filter(st => {
+        if(kind !== "all" && st.kind !== kind) return false;
+        const hay = (st.zh + " " + st.en + " " + st.id).toLowerCase();
+        return toks.every(t => hay.includes(t));
+      }).slice(0, 30).map(st => ({
+        id: st.id, option: null, zh: st.zh, en: st.en, kind: st.kind, kindLabel: KIND_LABELS[st.kind] || "外顯"
+      }));
+    }else{
+      box.innerHTML = `<div style="padding:10px 12px;color:var(--text-muted);font-size:13px">⏳ 正在搜尋官方詞綴庫…</div>`;
+      try{
+        const res = await fetch(`/api/stats/search?q=${encodeURIComponent(q)}&kind=${encodeURIComponent(kind)}`);
+        const d = await res.json();
+        if(d.ok) results = d.stats || [];
+      }catch(e){}
+    }
+
+    manualStatSearchCache = results;
+    if(!results.length){
+      box.innerHTML = `<div style="padding:12px;color:var(--text-muted);font-size:13px">找不到相符的詞綴，請嘗試其他中文或英文關鍵字。</div>`;
+      return;
+    }
+    box.innerHTML = results.map((st, idx) => {
+      const already = manualSelectedStats.some(s => s.id === st.id && s.option === st.option);
+      return `<div class="stat-res-row">
+        <div style="flex:1;min-width:190px">
+          <div><span class="affix-badge affix-${esc(st.kind)}">${esc(st.kindLabel)}</span><strong style="color:var(--text-main);font-size:14px">${esc(st.zh)}</strong></div>
+          ${st.en ? `<div style="font-size:11.5px;color:var(--text-muted);margin-top:2px">${esc(st.en)}</div>` : ""}
+        </div>
+        <button type="button" class="btn ${already ? "btn-default" : "btn-sky"} btn-xs" data-m-add-stat="${idx}">${already ? "已加入" : "+ 加入"}</button>
+      </div>`;
+    }).join("");
+
+    box.querySelectorAll("[data-m-add-stat]").forEach(btn => {
+      btn.onclick = () => {
+        const st = manualStatSearchCache[Number(btn.dataset.mAddStat)];
+        if(!st) return;
+        if(manualSelectedStats.length >= 12){ showNotice("最多可同時加入 12 條詞綴條件", "error"); return; }
+        if(!manualSelectedStats.some(s => s.id === st.id && s.option === st.option)){
+          manualSelectedStats.push({...st, minValue: "", maxValue: ""});
+          renderManualSelectedStats();
+          btn.textContent = "已加入";
+          btn.className = "btn btn-default btn-xs";
+        }
+      };
+    });
+  }
+
   function bindStaticEvents(){
     on("toggleSidebar", "click", () => { const sb = $("sidebar"); if(sb) sb.classList.toggle("collapsed"); });
     document.querySelectorAll(".side-group-title[data-view]").forEach(el => {
@@ -4001,7 +4333,7 @@ Implicits: 0
     });
     on("goEquipFromImportBtn", "click", () => switchView("equip"));
 
-    // Realm Switcher & Per-Realm League Controls (V3.5.0)
+    // Realm Switcher & Per-Realm League Controls (V3.5.1)
     const applyRealmUI = (silent) => {
       const isEn = state.realm === "en";
       document.querySelectorAll("#realmSwitch .realm-btn").forEach(b => {
@@ -4064,7 +4396,7 @@ Implicits: 0
       showNotice(`已複製 ${lines.length} 顆技能寶石`);
     });
 
-    // Monitor View Events (V3.5.0)
+    // Monitor View Events (V3.5.1)
     on("copyClientIdBtn", "click", async () => {
       await safeCopy(clientId);
       showNotice("已複製你的專屬監控代碼：" + clientId);
@@ -4136,6 +4468,176 @@ Implicits: 0
       await apiPost("/api/monitors/clear-alerts", {});
       await pollMonitors(true);
       showNotice("已清空通知紀錄");
+    });
+
+    // Manual Add Monitor Modal Events (V3.5.1)
+    const closeManualModal = () => {
+      if($("manualMonitorModal")) $("manualMonitorModal").hidden = true;
+      if($("manualItemMenu")) $("manualItemMenu").hidden = true;
+    };
+    on("openManualMonitorBtn", "click", () => {
+      if($("manualRealm")) $("manualRealm").value = state.realm;
+      if($("manualLeague")) $("manualLeague").value = getActiveLeague();
+      updateManualItemHint();
+      renderManualSelectedStats();
+      if($("manualMonitorModal")) $("manualMonitorModal").hidden = false;
+      if($("manualItemName")) $("manualItemName").focus();
+    });
+    on("closeManualMonitorModal", "click", closeManualModal);
+    on("manualMonitorModal", "click", e => { if(e.target === $("manualMonitorModal")) closeManualModal(); });
+
+    on("manualRealm", "change", () => {
+      const r = $("manualRealm").value === "en" ? "en" : "tw";
+      if($("manualLeague")){
+        $("manualLeague").value = r === "en"
+          ? safeStorage.get(STORE_LEAGUE_EN, "Standard")
+          : safeStorage.get(STORE_LEAGUE, "巫影密會");
+      }
+      updateManualItemHint();
+    });
+
+    on("manualKind", "change", () => {
+      const k = $("manualKind").value;
+      if($("manualItemMenu")) $("manualItemMenu").hidden = true;
+      if(k === "unique"){
+        if($("manualItemLabel")) $("manualItemLabel").textContent = "傳奇裝備名稱（中／英文皆可）";
+        if($("manualItemName")) $("manualItemName").placeholder = "輸入關鍵字搜尋，例如：看守之眼、獵首、Mageblood...";
+      }else if(k === "rare"){
+        if($("manualItemLabel")) $("manualItemLabel").textContent = "稀有裝備基底（可留空只搜詞綴）";
+        if($("manualItemName")) $("manualItemName").placeholder = "輸入基底名稱搜尋，例如：脊弓、星團珠寶（可留空）...";
+      }else{
+        if($("manualItemLabel")) $("manualItemLabel").textContent = "技能寶石名稱（中／英文皆可）";
+        if($("manualItemName")) $("manualItemName").placeholder = "輸入寶石名稱搜尋，例如：啟蒙輔助、Enlighten Support...";
+      }
+      updateManualItemHint();
+    });
+
+    let manualAcTimer = null;
+    on("manualItemName", "input", () => {
+      updateManualItemHint();
+      clearTimeout(manualAcTimer);
+      const q = ($("manualItemName") ? $("manualItemName").value : "").trim();
+      const menu = $("manualItemMenu");
+      if(!menu) return;
+      if(!q){ menu.hidden = true; return; }
+      manualAcTimer = setTimeout(async () => {
+        try{
+          const kind = $("manualKind") ? $("manualKind").value : "unique";
+          const rlm = $("manualRealm") ? $("manualRealm").value : state.realm;
+          const res = await fetch(`/api/items/search?q=${encodeURIComponent(q)}&kind=${encodeURIComponent(kind)}`);
+          const d = await res.json();
+          if(!d.ok || !d.items || !d.items.length){ menu.hidden = true; return; }
+          menu.innerHTML = d.items.map((it, idx) => `<div class="ac-item" data-mac-idx="${idx}">
+            <span class="ac-item-zh">${esc(it.zh)}</span>
+            <span class="ac-item-en">${esc(it.en || "")}</span>
+          </div>`).join("");
+          menu.hidden = false;
+          menu.querySelectorAll(".ac-item").forEach(row => {
+            row.onclick = () => {
+              const picked = d.items[Number(row.dataset.macIdx)];
+              if(picked && $("manualItemName")){
+                $("manualItemName").value = (rlm === "en" && picked.en) ? picked.en : picked.zh;
+              }
+              updateManualItemHint();
+              menu.hidden = true;
+            };
+          });
+        }catch(e){ menu.hidden = true; }
+      }, 200);
+    });
+
+    document.addEventListener("click", e => {
+      if($("manualItemName") && $("manualItemMenu") && !$("manualItemName").contains(e.target) && !$("manualItemMenu").contains(e.target)){
+        $("manualItemMenu").hidden = true;
+      }
+    });
+
+    let manualStatTimer = null;
+    on("manualStatQuery", "input", () => {
+      clearTimeout(manualStatTimer);
+      manualStatTimer = setTimeout(runManualStatSearch, 240);
+    });
+    on("manualStatKind", "change", runManualStatSearch);
+    on("manualStatSearchBtn", "click", runManualStatSearch);
+
+    on("manualParseBtn", "click", async () => {
+      const text = ($("manualPasteText") ? $("manualPasteText").value : "").trim();
+      if(!text){ showNotice("請先貼上遊戲內複製的物品文字或詞綴內容", "error"); return; }
+      const btn = $("manualParseBtn"); if(btn) btn.disabled = true;
+      try{
+        const res = await apiPost("/api/parse-item-text", {text});
+        const p = res.parsed;
+        const rlm = $("manualRealm") ? $("manualRealm").value : state.realm;
+        if(p.kind && $("manualKind")){
+          $("manualKind").value = p.kind;
+          $("manualKind").dispatchEvent(new Event("change"));
+        }
+        if($("manualItemName")){
+          $("manualItemName").value = (rlm === "en" && (p.rawName || p.rawBase))
+            ? (p.kind === "rare" ? (p.rawBase || p.rawName) : p.rawName)
+            : (p.itemName || "");
+          updateManualItemHint();
+        }
+        let added = 0, unmatched = 0;
+        for(const m of (p.mods || [])){
+          if(m.id){
+            if(!manualSelectedStats.some(s => s.id === m.id && s.option === m.option) && manualSelectedStats.length < 12){
+              const roll = (m.option === null || m.option === undefined) && (m.rolls && m.rolls.length) ? String(m.rolls[0]) : "";
+              manualSelectedStats.push({
+                id: m.id, option: m.option ?? null, zh: m.zh || m.mod, en: m.text || m.mod,
+                kind: m.kind || "explicit", kindLabel: m.kindLabel || "外顯", minValue: roll, maxValue: ""
+              });
+              added++;
+            }
+          }else{ unmatched++; }
+        }
+        renderManualSelectedStats();
+        showNotice(`解析完成：已自動帶入 ${added} 條詞綴條件${unmatched ? `（另有 ${unmatched} 條未能自動對應，可於上方搜尋補強）` : ""}。`, p.isFoulborn ? "warn" : "");
+      }catch(e){ showNotice(e.message, "error"); }
+      finally{ if(btn) btn.disabled = false; }
+    });
+
+    on("manualResetBtn", "click", () => {
+      if($("manualItemName")) $("manualItemName").value = "";
+      if($("manualStatus")) $("manualStatus").value = "securable";
+      if($("manualStatQuery")) $("manualStatQuery").value = "";
+      if($("manualStatResults")) $("manualStatResults").hidden = true;
+      if($("manualPasteText")) $("manualPasteText").value = "";
+      manualSelectedStats = [];
+      updateManualItemHint();
+      renderManualSelectedStats();
+    });
+
+    on("manualTestSearchBtn", "click", async () => {
+      let payload;
+      try{ payload = buildManualPayload(); }catch(e){ showNotice(e.message, "error"); return; }
+      const url = buildTwTradeUrl({
+        realm: payload.realm,
+        kind: payload.kind,
+        name: (payload.kind === "unique" || payload.kind === "gem") ? payload.name : "",
+        type: payload.kind === "rare" ? payload.base : "",
+        includeName: payload.includeName,
+        statFilters: payload.statFilters
+      });
+      window.open(url, "_blank", "noopener");
+      showNotice(`已開啟「${payload.displayName}」${getRealmLabel(payload.realm)}賣場測試搜尋`);
+    });
+
+    on("manualAddMonitorBtn", "click", async () => {
+      let payload;
+      try{ payload = buildManualPayload(); }catch(e){ showNotice(e.message, "error"); return; }
+      if("Notification" in window && Notification.permission === "default"){
+        Notification.requestPermission().catch(() => {});
+      }
+      const btn = $("manualAddMonitorBtn"); if(btn) btn.disabled = true;
+      try{
+        const res = await apiPost("/api/monitors/add", payload);
+        await pollMonitors(true);
+        const total = res.initial ? (res.initial.total ?? 0) : 0;
+        closeManualModal();
+        showNotice(`🔔 已添加至${getRealmLabel(payload.realm)}監管名單：「${payload.displayName}」（目前在售 ${total} 筆，每 10 分鐘自動巡檢）`, payload.isFoulborn ? "warn" : "");
+      }catch(e){ showNotice("加入監控失敗：" + e.message, "error"); }
+      finally{ if(btn) btn.disabled = false; }
     });
   }
 
