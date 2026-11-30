@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>POE 裝備統計助手 V3.4.0</title>
+<title>POE 裝備統計助手 V3.4.1</title>
 <style>
 :root{
   --page-bg:#0b0a09;
@@ -424,7 +424,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
 .db-item-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 
 
-/* Market Auto-Monitor View (V3.4.0) */
+/* Market Auto-Monitor View (V3.4.1) */
 .notify-grid{display:grid;grid-template-columns:1fr 1.25fr;gap:14px}
 .notify-box{background:#110f0d;border:1px solid #3c3125;border-radius:6px;padding:14px 16px}
 .notify-box h3{margin:0 0 6px;font-family:var(--font-serif);font-size:15px;color:var(--gold-hi)}
@@ -475,7 +475,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     <div class="brand">
       <span class="brand-logo">P</span>
       <span>POE 裝備統計</span>
-      <span class="ver-pill">V3.4.0</span>
+      <span class="ver-pill">V3.4.1</span>
     </div>
   </div>
   <div class="topbar-right">
@@ -602,7 +602,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       </div>
     </section>
 
-    <!-- View 4: Market Auto-Monitor (V3.4.0) -->
+    <!-- View 4: Market Auto-Monitor (V3.4.1) -->
     <div id="view-monitor" hidden>
       <section class="card">
         <div class="card-header">
@@ -1214,6 +1214,12 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       .toLowerCase();
   }
 
+  function compactZhKey(s){
+    return normStatKey(s)
+      .replace(/[\s+＋()（）\-–—·．.,，、:：;；]/g, "")
+      .replace(/部分$/g, "");
+  }
+
   function extractRolls(s){
     const cleaned = String(s || "").replace(/\{[^}]*\}/g, "");
     const m = cleaned.match(/[-+]?\d+(?:\.\d+)?/g);
@@ -1268,6 +1274,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     twStatsById: Object.create(null), // id -> {text, optionMap}
     enNormMap: new Map(),             // normEn -> Array<{id, kind, option, en}>
     twNormMap: new Map(),             // normTw -> Array<{id, kind, option, tw}>
+    twCompactMap: new Map(),          // compactZh -> Array<{id, kind, option, tw}>
     enFuzzyPool: [],                  // Array<{id, kind, en, norm, tokens}>
     enTokenIndex: new Map(),          // token -> Array<poolIdx>
     allTwStatsList: [],               // Array<{id, kind, zh, en}>
@@ -1380,6 +1387,15 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     }else{
       db.twStatsById = byId;
       db.twNormMap = normMap;
+      const cMap = new Map();
+      normMap.forEach((arr, k) => {
+        const ck = compactZhKey(k);
+        if(!ck) return;
+        if(!cMap.has(ck)) cMap.set(ck, []);
+        const dest = cMap.get(ck);
+        arr.forEach(item => dest.push(item));
+      });
+      db.twCompactMap = cMap;
       db.counts.twStats = count;
     }
     rebuildTwStatsList();
@@ -1781,10 +1797,16 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
   function reverseLookupTwStatId(zhText, prefKind){
     if(!zhText || !db.twNormMap.size) return null;
     const nk = normStatKey(zhText);
-    if(!nk) return null;
-    const hits = db.twNormMap.get(nk);
-    if(!hits || !hits.length) return null;
-    return hits.find(h => h.kind === prefKind) || hits[0];
+    if(nk){
+      const hits = db.twNormMap.get(nk);
+      if(hits && hits.length) return hits.find(h => h.kind === prefKind) || hits[0];
+    }
+    const ck = compactZhKey(zhText);
+    if(ck && db.twCompactMap && db.twCompactMap.size){
+      const chits = db.twCompactMap.get(ck);
+      if(chits && chits.length) return chits.find(h => h.kind === prefKind) || chits[0];
+    }
+    return null;
   }
 
   /* =========================================================================
@@ -2183,10 +2205,17 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     // Stage 2: RePoE stat_translations Game DB + Auto Reverse-Lookup Official TW Trade ID
     const repoeHits = db.repoeEnNormMap.get(nk) || [];
     if(repoeHits.length){
-      const bestRepoe = repoeHits[0];
-      const rev = reverseLookupTwStatId(bestRepoe.zh, pref);
-      const k = rev ? rev.kind : pref;
+      let bestRepoe = repoeHits[0];
+      let rev = null;
+      for(const rh of repoeHits){
+        const hit = reverseLookupTwStatId(rh.zh, pref);
+        if(hit){ bestRepoe = rh; rev = hit; break; }
+      }
       const cands = findFuzzyCandidates(nk, pref, 6);
+      if(!rev && cands.length && cands[0].score >= 0.68){
+        rev = {id:cands[0].id, option:cands[0].option ?? null, kind:cands[0].kind};
+      }
+      const k = rev ? rev.kind : pref;
       return {
         mod:modText, id:rev ? rev.id : null, option:rev ? rev.option : null, kind:k, kindLabel:KIND_LABELS[k] || "外顯",
         zh:bestRepoe.zh, en:bestRepoe.en || modText, rolls, sourceType:"repoe", fuzzyScore:0,
@@ -3750,7 +3779,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       if(!(await uiConfirm("確定清除全部官方 Trade API 與 RePoE 資料庫快取嗎？", "清除資料庫快取"))) return;
       await Promise.all(["enStats","twStats","enItems","twItems","repoeEn","repoeTw","repoe_uniques_en","repoe_uniques_tw","repoe_base_items_en","repoe_base_items_tw","repoe_gems_en","repoe_gems_tw","repoe_flasks_en","repoe_flasks_tw"].map(idbDel));
       db.enStatsById = Object.create(null); db.twStatsById = Object.create(null);
-      db.enNormMap = new Map(); db.twNormMap = new Map(); db.enFuzzyPool = []; db.enTokenIndex = new Map();
+      db.enNormMap = new Map(); db.twNormMap = new Map(); db.twCompactMap = new Map(); db.enFuzzyPool = []; db.enTokenIndex = new Map();
       db.allTwStatsList = []; db.rawEnItems = null; db.rawTwItems = null;
       db.itemEnToTw = {unique:new Map(), base:new Map(), gem:new Map()};
       db.counts = {enStats:0, twStats:0, enItems:0, twItems:0};
@@ -3923,7 +3952,7 @@ Implicits: 0
       showNotice(`已複製 ${lines.length} 顆技能寶石`);
     });
 
-    // Monitor View Events (V3.4.0)
+    // Monitor View Events (V3.4.1)
     on("copyClientIdBtn", "click", async () => {
       await safeCopy(clientId);
       showNotice("已複製你的專屬監控代碼：" + clientId);
