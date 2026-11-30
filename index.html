@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>POE 裝備統計助手 V3.4.1</title>
+<title>POE 裝備統計助手 V3.5.0</title>
 <style>
 :root{
   --page-bg:#0b0a09;
@@ -424,7 +424,32 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
 .db-item-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 
 
-/* Market Auto-Monitor View (V3.4.1) */
+
+/* Realm Switcher (TW / Global) */
+.realm-switch{
+  display:inline-flex;align-items:center;
+  background:#0d0c0a;border:1px solid var(--border-gold);border-radius:4px;padding:2px;gap:2px;
+}
+.realm-btn{
+  background:transparent;border:0;color:#b8aa94;font-size:12.5px;font-weight:700;
+  padding:4px 10px;border-radius:3px;cursor:pointer;white-space:nowrap;transition:all .14s;
+}
+.realm-btn:hover{color:#fff0d4}
+.realm-btn.active{
+  background:linear-gradient(180deg,#7a5c2e 0%,#4f391a 100%);
+  color:#fff6e0;box-shadow:0 1px 4px rgba(0,0,0,.5);
+}
+.realm-btn.active.en{
+  background:linear-gradient(180deg,#2d4e78 0%,#1c3352 100%);
+  color:#e4f0ff;
+}
+.realm-pill{
+  display:inline-block;padding:1px 6px;border-radius:3px;font-size:11px;font-weight:700;margin-right:5px;vertical-align:middle;
+}
+.realm-pill.tw{background:rgba(200,162,90,.2);color:#f3d89d;border:1px solid rgba(200,162,90,.48)}
+.realm-pill.en{background:rgba(68,100,145,.28);color:#9ec4f7;border:1px solid rgba(116,162,222,.5)}
+
+/* Market Auto-Monitor View (V3.5.0) */
 .notify-grid{display:grid;grid-template-columns:1fr 1.25fr;gap:14px}
 .notify-box{background:#110f0d;border:1px solid #3c3125;border-radius:6px;padding:14px 16px}
 .notify-box h3{margin:0 0 6px;font-family:var(--font-serif);font-size:15px;color:var(--gold-hi)}
@@ -475,10 +500,15 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     <div class="brand">
       <span class="brand-logo">P</span>
       <span>POE 裝備統計</span>
-      <span class="ver-pill">V3.4.1</span>
+      <span class="ver-pill">V3.5.0</span>
     </div>
   </div>
   <div class="topbar-right">
+    <div class="realm-switch" id="realmSwitch" role="group" aria-label="伺服器選擇">
+      <button type="button" class="realm-btn active" data-realm="tw">台服</button>
+      <button type="button" class="realm-btn" data-realm="en">國際服</button>
+    </div>
+    <span class="top-divider"></span>
     <button type="button" class="top-action" id="openDbModalBtn">
       🌐 官方與 RePoE 資料庫 <span class="nav-pill-count" id="dbStatusBadge">未載入</span>
     </button>
@@ -557,7 +587,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       <div class="filter-bar">
         <input type="text" id="equipSearchInput" placeholder="搜尋裝備名稱、部位或詞綴關鍵字..." style="flex:1;min-width:210px">
         <div style="display:flex;align-items:center;gap:8px">
-          <span style="font-size:13.5px;font-weight:600;color:var(--text-sub);white-space:nowrap">台服聯盟：</span>
+          <span id="leagueLabel" style="font-size:13.5px;font-weight:600;color:var(--text-sub);white-space:nowrap">台服聯盟：</span>
           <input type="text" id="leagueInput" value="巫影密會" placeholder="例如：巫影密會" style="width:145px">
         </div>
         <button type="button" class="btn btn-sky btn-sm" id="resetEquipFilterBtn">重設篩選</button>
@@ -602,7 +632,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       </div>
     </section>
 
-    <!-- View 4: Market Auto-Monitor (V3.4.1) -->
+    <!-- View 4: Market Auto-Monitor (V3.5.0) -->
     <div id="view-monitor" hidden>
       <section class="card">
         <div class="card-header">
@@ -1816,8 +1846,11 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
   const STORE_ITEM_OV = "poeStatsV32_itemOverrides";
   const STORE_MOD_OV = "poeStatsV32_modOverrides";
   const STORE_LEAGUE = "poeStatsV32_league";
+  const STORE_LEAGUE_EN = "poeStatsV32_league_en";
+  const STORE_REALM = "poeStatsV32_realm";
 
   const state = {
+    realm: safeStorage.get(STORE_REALM, "tw") === "en" ? "en" : "tw",
     chars: [],
     selectedCharIdx: 0,
     activeView: "equip",
@@ -2316,10 +2349,38 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
   }
 
   /* =========================================================================
-     8. Fixed Official TW Trade URL Builder (pathofexile.tw/trade/search)
+     8. Official Trade URL Builder (TW pathofexile.tw / Global pathofexile.com)
      ========================================================================= */
+  function getRealmLabel(realm){ return (realm || state.realm) === "en" ? "國際服" : "台服"; }
+  function getTradeHost(realm){ return (realm || state.realm) === "en" ? "https://www.pathofexile.com" : "https://pathofexile.tw"; }
+  function getDefaultLeague(realm){ return (realm || state.realm) === "en" ? "Standard" : "巫影密會"; }
+  function getActiveLeague(){
+    const v = ($("leagueInput") ? $("leagueInput").value : "").trim();
+    return v || getDefaultLeague(state.realm);
+  }
+  function resolveEnGemQueryName(rawName){
+    const name = String(rawName || "").trim();
+    if(!name) return "";
+    const low = name.toLowerCase();
+    if(!low.endsWith(" support")){
+      const withSup = low + " support";
+      if((db.itemEnToTw.gem && db.itemEnToTw.gem.has(withSup)) || (db.repoeGemEnToTw && db.repoeGemEnToTw.has(withSup))){
+        return name + " Support";
+      }
+    }
+    return name;
+  }
+  function resolveEnBaseQueryName(rawBase, rawName){
+    const s = String(rawBase || rawName || "").trim();
+    return s.replace(BASE_PREFIX_RE, "").trim();
+  }
+  function resolveEnUniqueQueryName(rawName){
+    return String(rawName || "").trim().replace(/^foulborn\s+/i, "").trim();
+  }
+
   function buildTwTradeUrl(opts){
-    const league = ($("leagueInput") ? $("leagueInput").value : "").trim() || "巫影密會";
+    const realm = opts.realm || state.realm;
+    const league = getActiveLeague();
     const query = {status: {option: "securable"}};
 
     if(opts.kind === "unique" && opts.name){
@@ -2363,7 +2424,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     }
 
     const payload = {query, sort: {price: "asc"}};
-    return `https://pathofexile.tw/trade/search/${encodeURIComponent(league)}?q=${encodeURIComponent(JSON.stringify(payload))}`;
+    return `${getTradeHost(realm)}/trade/search/${encodeURIComponent(league)}?q=${encodeURIComponent(JSON.stringify(payload))}`;
   }
 
   function inferTradeCategory(card){
@@ -2808,6 +2869,8 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
   }
 
   function buildCardTradeUrl(card){
+    const realm = state.realm;
+    const isEn = realm === "en";
     const disp = getCardDisplay(card);
     const mods = getCardMods(card);
     const selected = mods.filter(m => m.checked && m.id);
@@ -2820,18 +2883,21 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     const includeName = isRare ? isRareNameChecked(card) : true;
     const cat = isRare ? inferTradeCategory(card) : {option:"", label:""};
     const kind = card.rarity === "UNIQUE" ? "unique" : (isRare ? "rare" : "other");
+    const uniqueQueryName = isEn ? resolveEnUniqueQueryName(card.name) : disp.searchName;
+    const typeQueryName = isEn ? resolveEnBaseQueryName(card.base, card.name) : disp.searchType;
     const url = buildTwTradeUrl({
+      realm,
       kind,
-      name: card.rarity === "UNIQUE" ? disp.searchName : "",
-      type: card.rarity !== "UNIQUE" ? disp.searchType : "",
+      name: card.rarity === "UNIQUE" ? uniqueQueryName : "",
+      type: card.rarity !== "UNIQUE" ? typeQueryName : "",
       includeName,
       category: cat.option,
       statFilters
     });
     const modeDesc = isRare
-      ? (includeName && disp.searchType ? `稀有・含名稱「${disp.searchType}」` : `僅篩選分類：${cat.label}＋稀有`)
+      ? (includeName && typeQueryName ? `稀有・含名稱「${typeQueryName}」` : `僅篩選分類：${cat.label}＋稀有`)
       : "";
-    return {url, disp, statCount:selected.length, modeDesc};
+    return {url, disp, statCount:selected.length, modeDesc, realmLabel:getRealmLabel(realm)};
   }
 
   function bindEquipCardEvents(){
@@ -2927,9 +2993,9 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       btn.onclick = async () => {
         const card = state.renderedCards[Number(btn.dataset.cardCopylink)];
         if(!card) return;
-        const {url, disp, statCount, modeDesc} = buildCardTradeUrl(card);
+        const {url, disp, statCount, modeDesc, realmLabel} = buildCardTradeUrl(card);
         await safeCopy(url);
-        showNotice(`已複製「${disp.title}」台服賣場連結（${modeDesc ? modeDesc + "，" : ""}已帶入 ${statCount} 條詞綴）`);
+        showNotice(`已複製「${disp.title}」${realmLabel}賣場連結（${modeDesc ? modeDesc + "，" : ""}已帶入 ${statCount} 條詞綴）`);
       };
     });
 
@@ -2937,9 +3003,9 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       btn.onclick = () => {
         const card = state.renderedCards[Number(btn.dataset.cardTrade)];
         if(!card) return;
-        const {url, disp, statCount, modeDesc} = buildCardTradeUrl(card);
+        const {url, disp, statCount, modeDesc, realmLabel} = buildCardTradeUrl(card);
         window.open(url, "_blank", "noopener");
-        showNotice(`已開啟「${disp.title}」台服官方賣場（${modeDesc ? modeDesc + "，" : ""}已套用 ${statCount} 條詞綴）`);
+        showNotice(`已開啟「${disp.title}」${realmLabel}官方賣場（${modeDesc ? modeDesc + "，" : ""}已套用 ${statCount} 條詞綴）`);
       };
     });
 
@@ -3090,10 +3156,10 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       btn.onclick = () => {
         const g = state.renderedGems[Number(btn.dataset.gemTrade)];
         const r = resolveItemName(g.name, "gem");
-        const queryName = r.zh || g.name;
-        const url = buildTwTradeUrl({kind:"gem", name:queryName, level:g.level, quality:g.quality});
+        const queryName = state.realm === "en" ? resolveEnGemQueryName(g.name) : (r.zh || g.name);
+        const url = buildTwTradeUrl({realm:state.realm, kind:"gem", name:queryName, level:g.level, quality:g.quality});
         window.open(url, "_blank", "noopener");
-        showNotice(`已開啟寶石「${queryName}」台服官方賣場`);
+        showNotice(`已開啟寶石「${queryName}」${getRealmLabel()}官方賣場`);
       };
     });
     tbody.querySelectorAll("[data-gem-monitor]").forEach(btn => {
@@ -3103,10 +3169,10 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       btn.onclick = async () => {
         const g = state.renderedGems[Number(btn.dataset.gemLink)];
         const r = resolveItemName(g.name, "gem");
-        const queryName = r.zh || g.name;
-        const url = buildTwTradeUrl({kind:"gem", name:queryName, level:g.level, quality:g.quality});
+        const queryName = state.realm === "en" ? resolveEnGemQueryName(g.name) : (r.zh || g.name);
+        const url = buildTwTradeUrl({realm:state.realm, kind:"gem", name:queryName, level:g.level, quality:g.quality});
         await safeCopy(url);
-        showNotice(`已複製寶石「${queryName}」賣場連結`);
+        showNotice(`已複製寶石「${queryName}」${getRealmLabel()}賣場連結`);
       };
     });
     tbody.querySelectorAll("[data-gem-edit]").forEach(btn => {
@@ -3331,6 +3397,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
           statIds: m.statIds || [],
           statFilters: m.statFilters || [],
           condSummary: m.condSummary || "",
+          realm: m.realm || "tw",
           statusOption: m.statusOption || "securable"
         }))
       };
@@ -3409,7 +3476,9 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
   async function addCardMonitor(idx, btn){
     const card = state.renderedCards[idx];
     if(!card) return;
-    const league = ($("leagueInput") ? $("leagueInput").value : "").trim() || "巫影密會";
+    const realm = state.realm;
+    const isEn = realm === "en";
+    const league = getActiveLeague();
     const disp = getCardDisplay(card);
     const mods = getCardMods(card);
     const selected = mods.filter(m => m.checked && m.id);
@@ -3428,7 +3497,10 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     const includeName = isRare ? isRareNameChecked(card) : false;
     const cat = isRare ? inferTradeCategory(card) : {option:"", label:""};
     const kind = card.rarity === "UNIQUE" ? "unique" : "rare";
-    const queryName = card.rarity === "UNIQUE" ? (disp.searchName || disp.title) : (disp.searchType || disp.title);
+    const queryName = card.rarity === "UNIQUE"
+      ? (isEn ? resolveEnUniqueQueryName(card.name) : (disp.searchName || disp.title))
+      : (isEn ? resolveEnBaseQueryName(card.base, card.name) : (disp.searchType || disp.title));
+    const baseQuery = isEn ? resolveEnBaseQueryName(card.base, card.name) : (disp.searchType || card.base || "");
     if(disp.foulborn) condParts.unshift(`穢生版本（搜尋「${queryName}」）`);
 
     if("Notification" in window && Notification.permission === "default"){
@@ -3437,11 +3509,12 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     if(btn) btn.disabled = true;
     try{
       const res = await apiPost("/api/monitors/add", {
+        realm,
         name: queryName,
         displayName: disp.title,
         league,
         kind,
-        base: disp.searchType || card.base || "",
+        base: baseQuery,
         slot: card.slot || "",
         category: cat.option || "",
         includeName,
@@ -3452,7 +3525,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       });
       await pollMonitors(true);
       const total = res.initial ? (res.initial.total ?? 0) : 0;
-      showNotice(`🔔 已加入 10 分鐘自動監控：「${disp.title}」（目前線上在售 ${total} 筆，有新上架將立即通知）`, disp.foulborn ? "warn" : "");
+      showNotice(`🔔 已加入${getRealmLabel(realm)} 10 分鐘自動監控：「${disp.title}」（目前線上在售 ${total} 筆，有新上架將立即通知）`, disp.foulborn ? "warn" : "");
     }catch(e){
       showNotice("加入監控失敗：" + e.message, "error");
     }finally{
@@ -3463,14 +3536,17 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
   async function addGemMonitor(idx, btn){
     const g = state.renderedGems[idx];
     if(!g) return;
-    const league = ($("leagueInput") ? $("leagueInput").value : "").trim() || "巫影密會";
+    const realm = state.realm;
+    const league = getActiveLeague();
     const r = resolveItemName(g.name, "gem");
-    const queryName = r.zh || g.name;
+    const queryName = realm === "en" ? resolveEnGemQueryName(g.name) : (r.zh || g.name);
+    const displayName = r.zh || g.name;
     if(btn) btn.disabled = true;
     try{
       const res = await apiPost("/api/monitors/add", {
+        realm,
         name: queryName,
-        displayName: queryName,
+        displayName,
         league,
         kind: "gem",
         statIds: [],
@@ -3480,7 +3556,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       });
       await pollMonitors(true);
       const total = res.initial ? (res.initial.total ?? 0) : 0;
-      showNotice(`🔔 已加入寶石 10 分鐘監控：「${queryName}」（目前線上在售 ${total} 筆）`);
+      showNotice(`🔔 已加入${getRealmLabel(realm)}寶石 10 分鐘監控：「${displayName}」（目前線上在售 ${total} 筆）`);
     }catch(e){
       showNotice("加入寶石監控失敗：" + e.message, "error");
     }finally{
@@ -3513,7 +3589,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
             <div style="font-weight:700;color:var(--gold-hi);font-size:15px">${esc(m.displayName)}<span class="mode-tag">${esc(modeLabel)}</span></div>
             ${condHtml}${errHtml}
           </td>
-          <td>${esc(m.league)}</td>
+          <td><span class="realm-pill ${m.realm === 'en' ? 'en' : 'tw'}">${m.realm === 'en' ? '國際服' : '台服'}</span>${esc(m.league)}</td>
           <td><strong style="color:var(--text-main)">${m.lastTotal ?? 0}</strong> 筆</td>
           <td>${timeInfo}</td>
           <td>${statusPill}</td>
@@ -3925,11 +4001,47 @@ Implicits: 0
     });
     on("goEquipFromImportBtn", "click", () => switchView("equip"));
 
-    // Equipment & Gems View Controls
+    // Realm Switcher & Per-Realm League Controls (V3.5.0)
+    const applyRealmUI = (silent) => {
+      const isEn = state.realm === "en";
+      document.querySelectorAll("#realmSwitch .realm-btn").forEach(b => {
+        const active = b.dataset.realm === state.realm;
+        b.classList.toggle("active", active);
+        b.classList.toggle("en", active && isEn);
+      });
+      if($("leagueLabel")) $("leagueLabel").textContent = isEn ? "國際服聯盟：" : "台服聯盟：";
+      if($("leagueInput")){
+        $("leagueInput").value = isEn
+          ? safeStorage.get(STORE_LEAGUE_EN, "Standard")
+          : safeStorage.get(STORE_LEAGUE, "巫影密會");
+        $("leagueInput").placeholder = isEn ? "例如：Standard 或當前聯盟" : "例如：巫影密會";
+      }
+      if(!silent){
+        showNotice(isEn
+          ? "已切換至「國際服」：一鍵搜尋與市場監控將連線至 pathofexile.com（請確認上方國際服聯盟名稱）"
+          : "已切換至「台服」：一鍵搜尋與市場監控將連線至 pathofexile.tw");
+      }
+    };
+    document.querySelectorAll("#realmSwitch .realm-btn").forEach(b => {
+      b.addEventListener("click", () => {
+        const next = b.dataset.realm === "en" ? "en" : "tw";
+        if(next === state.realm) return;
+        if($("leagueInput")){
+          const curVal = $("leagueInput").value.trim();
+          safeStorage.set(state.realm === "en" ? STORE_LEAGUE_EN : STORE_LEAGUE, curVal || getDefaultLeague(state.realm));
+        }
+        state.realm = next;
+        safeStorage.set(STORE_REALM, next);
+        applyRealmUI(false);
+      });
+    });
     if($("leagueInput")){
-      $("leagueInput").value = safeStorage.get(STORE_LEAGUE, "巫影密會");
-      on("leagueInput", "input", () => safeStorage.set(STORE_LEAGUE, $("leagueInput").value.trim() || "巫影密會"));
+      on("leagueInput", "input", () => {
+        const k = state.realm === "en" ? STORE_LEAGUE_EN : STORE_LEAGUE;
+        safeStorage.set(k, $("leagueInput").value.trim() || getDefaultLeague(state.realm));
+      });
     }
+    applyRealmUI(true);
     if($("showOrigEnCheck")) $("showOrigEnCheck").checked = state.showOrigEn;
     on("showOrigEnCheck", "change", () => {
       state.showOrigEn = !!($("showOrigEnCheck") && $("showOrigEnCheck").checked);
@@ -3952,7 +4064,7 @@ Implicits: 0
       showNotice(`已複製 ${lines.length} 顆技能寶石`);
     });
 
-    // Monitor View Events (V3.4.1)
+    // Monitor View Events (V3.5.0)
     on("copyClientIdBtn", "click", async () => {
       await safeCopy(clientId);
       showNotice("已複製你的專屬監控代碼：" + clientId);

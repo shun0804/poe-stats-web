@@ -1240,7 +1240,15 @@ def resolve_rare_category(slot='', base=''):
     return ''
 
 
-def build_trade_query(name, league, kind='unique', base='', stat_ids=None, stat_filters=None, status_option='securable', slot='', category='', include_name=False):
+def trade_host(realm='tw'):
+    return 'https://www.pathofexile.com' if str(realm or 'tw').lower() == 'en' else 'https://pathofexile.tw'
+
+
+def sanitize_en_unique_name(name):
+    return re.sub(r'^Foulborn\s+', '', str(name or '').strip(), flags=re.I).strip()
+
+
+def build_trade_query(name, league, kind='unique', base='', stat_ids=None, stat_filters=None, status_option='securable', slot='', category='', include_name=False, realm='tw'):
     if not isinstance(league, str) or not league.strip() or len(league) > 100:
         raise ValueError('請填入正確的台服聯盟名稱')
     if kind not in ('unique', 'gem', 'rare'):
@@ -1260,12 +1268,13 @@ def build_trade_query(name, league, kind='unique', base='', stat_ids=None, stat_
             }
         },
     }
+    is_en = str(realm or 'tw').lower() == 'en'
     if kind in ('unique', 'rare'):
         if kind == 'unique':
-            clean_name = sanitize_tw_unique_name(name)
+            clean_name = sanitize_en_unique_name(name) if is_en else sanitize_tw_unique_name(name)
             query['name'] = clean_name
         else:
-            if include_name and base and re.search(r'[\u3400-\u9fff]', base):
+            if include_name and base and (is_en or re.search(r'[\u3400-\u9fff]', base)):
                 query['type'] = base.strip()
             else:
                 cat = (category or '').strip() or resolve_rare_category(slot, base)
@@ -1321,21 +1330,24 @@ def build_trade_query(name, league, kind='unique', base='', stat_ids=None, stat_
     return query
 
 
-def build_direct_q_url(name, league, kind='unique', base='', stat_ids=None, stat_filters=None, status_option='securable', slot='', category='', include_name=False):
-    query = build_trade_query(name, league, kind, base, stat_ids, stat_filters, status_option=status_option, slot=slot, category=category, include_name=include_name)
+def build_direct_q_url(name, league, kind='unique', base='', stat_ids=None, stat_filters=None, status_option='securable', slot='', category='', include_name=False, realm='tw'):
+    query = build_trade_query(name, league, kind, base, stat_ids, stat_filters, status_option=status_option, slot=slot, category=category, include_name=include_name, realm=realm)
     q_json = json.dumps({'query': query, 'sort': {'price': 'asc'}}, ensure_ascii=False, separators=(',', ':'))
     return (
-        'https://pathofexile.tw/trade/search/'
+        trade_host(realm) + '/trade/search/'
         + urllib.parse.quote(league.strip(), safe='')
         + '?q='
         + urllib.parse.quote(q_json, safe='')
     )
 
 
-def execute_trade_search(name, league, kind='unique', base='', stat_ids=None, stat_filters=None, status_option='securable', slot='', category='', include_name=False):
-    query = build_trade_query(name, league, kind, base, stat_ids, stat_filters, status_option=status_option, slot=slot, category=category, include_name=include_name)
+def execute_trade_search(name, league, kind='unique', base='', stat_ids=None, stat_filters=None, status_option='securable', slot='', category='', include_name=False, realm='tw'):
+    host = trade_host(realm)
+    is_en = str(realm or 'tw').lower() == 'en'
+    realm_label = '國際服' if is_en else '台服'
+    query = build_trade_query(name, league, kind, base, stat_ids, stat_filters, status_option=status_option, slot=slot, category=category, include_name=include_name, realm=realm)
     payload = json.dumps({'query': query, 'sort': {'price': 'asc'}}, ensure_ascii=False).encode('utf-8')
-    url = 'https://pathofexile.tw/api/trade/search/' + urllib.parse.quote(league.strip(), safe='')
+    url = host + '/api/trade/search/' + urllib.parse.quote(league.strip(), safe='')
     req = urllib.request.Request(
         url,
         data=payload,
@@ -1343,8 +1355,8 @@ def execute_trade_search(name, league, kind='unique', base='', stat_ids=None, st
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0 Safari/537.36',
             'Content-Type': 'application/json',
             'Accept': 'application/json',
-            'Origin': 'https://pathofexile.tw',
-            'Referer': 'https://pathofexile.tw/trade',
+            'Origin': host,
+            'Referer': host + '/trade',
         },
         method='POST',
     )
@@ -1358,15 +1370,15 @@ def execute_trade_search(name, league, kind='unique', base='', stat_ids=None, st
         if 'Unknown item name' in detail:
             tried_name = query.get('name') or query.get('type') or name
             raise ValueError(
-                f'台服市集無法辨識物品名稱「{tried_name}」（請確認輸入的是台服官方繁體中文名稱）'
+                f'{realm_label}市集無法辨識物品名稱「{tried_name}」'
             )
-        raise ValueError(f'台服交易網站拒絕搜尋（HTTP {e.code}）：{detail[:250]}')
+        raise ValueError(f'{realm_label}交易網站拒絕搜尋（HTTP {e.code}）：{detail[:250]}')
     except (urllib.error.URLError, TimeoutError) as e:
-        raise ValueError(f'無法連線台服交易搜尋服務：{e}')
+        raise ValueError(f'無法連線{realm_label}交易搜尋服務：{e}')
     search_id = data.get('id') if isinstance(data, dict) else None
     if not isinstance(search_id, str) or not re.fullmatch(r'[A-Za-z0-9_-]{4,4096}', search_id):
-        raise ValueError('台服未回傳有效搜尋 ID：' + str(data)[:250])
-    trade_url = 'https://pathofexile.tw/trade/search/' + urllib.parse.quote(league.strip(), safe='') + '/' + search_id
+        raise ValueError(f'{realm_label}未回傳有效搜尋 ID：' + str(data)[:250])
+    trade_url = host + '/trade/search/' + urllib.parse.quote(league.strip(), safe='') + '/' + search_id
     return {
         'id': search_id,
         'url': trade_url,
@@ -1375,12 +1387,12 @@ def execute_trade_search(name, league, kind='unique', base='', stat_ids=None, st
     }
 
 
-def trade_link(name, league, kind='unique', base='', stat_ids=None, stat_filters=None, status_option='securable', slot=''):
+def trade_link(name, league, kind='unique', base='', stat_ids=None, stat_filters=None, status_option='securable', slot='', category='', include_name=False, realm='tw'):
     try:
-        return execute_trade_search(name, league, kind, base, stat_ids, stat_filters, status_option=status_option, slot=slot)['url']
+        return execute_trade_search(name, league, kind, base, stat_ids, stat_filters, status_option=status_option, slot=slot, category=category, include_name=include_name, realm=realm)['url']
     except ValueError as e:
         if str(e) == 'CLOUDFLARE_403':
-            return build_direct_q_url(name, league, kind, base, stat_ids, stat_filters, status_option=status_option, slot=slot)
+            return build_direct_q_url(name, league, kind, base, stat_ids, stat_filters, status_option=status_option, slot=slot, category=category, include_name=include_name, realm=realm)
         raise
 
 
@@ -1403,18 +1415,19 @@ CURRENCY_ZH = {
 }
 
 
-def fetch_trade_listings(item_ids, search_id):
+def fetch_trade_listings(item_ids, search_id, realm='tw'):
     if not item_ids:
         return []
+    host = trade_host(realm)
     batch = item_ids[:10]
-    url = f"https://pathofexile.tw/api/trade/fetch/{','.join(batch)}?query={urllib.parse.quote(search_id, safe='')}"
+    url = f"{host}/api/trade/fetch/{','.join(batch)}?query={urllib.parse.quote(search_id, safe='')}"
     req = urllib.request.Request(
         url,
         headers={
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0 Safari/537.36',
             'Accept': 'application/json',
-            'Origin': 'https://pathofexile.tw',
-            'Referer': 'https://pathofexile.tw/trade',
+            'Origin': host,
+            'Referer': host + '/trade',
         },
     )
     try:
@@ -1562,6 +1575,7 @@ def run_single_monitor_check(client_id, monitor_id, is_initial=False):
             'slot': mon.get('slot', ''),
             'category': mon.get('category', ''),
             'include_name': bool(mon.get('includeName', False)),
+            'realm': mon.get('realm', 'tw'),
         }
         seen_set = set(mon.get('seenIds', []))
         display_name = mon['displayName']
@@ -1574,7 +1588,7 @@ def run_single_monitor_check(client_id, monitor_id, is_initial=False):
         new_ids = [iid for iid in result_ids if iid not in seen_set]
         listings = []
         if new_ids and not is_initial:
-            listings = fetch_trade_listings(new_ids[:10], res['id'])
+            listings = fetch_trade_listings(new_ids[:10], res['id'], realm=params['realm'])
 
         with MONITOR_LOCK:
             bucket = get_user_bucket_unlocked(client_id)
@@ -2078,7 +2092,7 @@ class Handler(BaseHTTPRequestHandler):
         route = parsed.path
         qs = urllib.parse.parse_qs(parsed.query)
         if route == '/health':
-            self.reply({'ok': True, 'version': '3.4.0-web'})
+            self.reply({'ok': True, 'version': '3.5.0-web'})
             return
         if route == '/api/catalogue-status':
             try:
@@ -2202,18 +2216,20 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply({'ok': True, 'names': resolve_batch(data.get('entries', []), data.get('seedOnly', False))})
                 return
             elif route == '/api/trade-link':
+                realm = 'en' if str(data.get('realm', 'tw')).lower() == 'en' else 'tw'
                 q_name = str(data.get('name', '')).strip()
                 kind = data.get('kind', 'unique')
                 base = str(data.get('base', '')).strip()
                 status_opt = data.get('statusOption', 'securable')
-                if kind in ('unique', 'gem') and q_name and not re.search(r'[\u3400-\u9fff]', q_name):
-                    r = resolve_name(q_name, kind, allow_web=True)
-                    if r.get('zh'):
-                        q_name = r['zh']
-                if kind == 'rare' and base and not re.search(r'[\u3400-\u9fff]', base):
-                    r = resolve_name(base, 'base', allow_web=True)
-                    if r.get('zh'):
-                        base = r['zh']
+                if realm == 'tw':
+                    if kind in ('unique', 'gem') and q_name and not re.search(r'[\u3400-\u9fff]', q_name):
+                        r = resolve_name(q_name, kind, allow_web=True)
+                        if r.get('zh'):
+                            q_name = r['zh']
+                    if kind == 'rare' and base and not re.search(r'[\u3400-\u9fff]', base):
+                        r = resolve_name(base, 'base', allow_web=True)
+                        if r.get('zh'):
+                            base = r['zh']
                 self.reply({
                     'ok': True,
                     'url': trade_link(
@@ -2225,10 +2241,14 @@ class Handler(BaseHTTPRequestHandler):
                         data.get('statFilters'),
                         status_option=status_opt,
                         slot=str(data.get('slot', '')).strip(),
+                        category=str(data.get('category', '')).strip(),
+                        include_name=bool(data.get('includeName', False)),
+                        realm=realm,
                     ),
                 })
                 return
             elif route == '/api/monitors/add':
+                realm = 'en' if str(data.get('realm', 'tw')).lower() == 'en' else 'tw'
                 q_name = str(data.get('name', '')).strip()
                 d_name = str(data.get('displayName', q_name)).strip()
                 league = str(data.get('league', '')).strip()
@@ -2238,30 +2258,35 @@ class Handler(BaseHTTPRequestHandler):
                 stat_filters = data.get('statFilters') or []
                 cond_summary = str(data.get('condSummary', '')).strip()
                 status_opt = data.get('statusOption', 'securable')
-                if kind in ('unique', 'gem') and q_name and not re.search(r'[\u3400-\u9fff]', q_name):
-                    r = resolve_name(q_name, kind, allow_web=True)
-                    if r.get('zh'):
-                        q_name = r['zh']
-                        if not d_name:
-                            d_name = r['zh']
-                if kind == 'rare' and base and not re.search(r'[\u3400-\u9fff]', base):
-                    r = resolve_name(base, 'base', allow_web=True)
-                    if r.get('zh'):
-                        base = r['zh']
-                        if not d_name or d_name == data.get('base'):
-                            d_name = r['zh']
-                if kind == 'unique':
-                    q_name = sanitize_tw_unique_name(q_name)
+                if realm == 'tw':
+                    if kind in ('unique', 'gem') and q_name and not re.search(r'[\u3400-\u9fff]', q_name):
+                        r = resolve_name(q_name, kind, allow_web=True)
+                        if r.get('zh'):
+                            q_name = r['zh']
+                            if not d_name:
+                                d_name = r['zh']
+                    if kind == 'rare' and base and not re.search(r'[\u3400-\u9fff]', base):
+                        r = resolve_name(base, 'base', allow_web=True)
+                        if r.get('zh'):
+                            base = r['zh']
+                            if not d_name or d_name == data.get('base'):
+                                d_name = r['zh']
+                    if kind == 'unique':
+                        q_name = sanitize_tw_unique_name(q_name)
+                else:
+                    if kind == 'unique':
+                        q_name = sanitize_en_unique_name(q_name)
                 if kind == 'rare' and not d_name:
                     d_name = base or '自訂稀有裝備'
                 slot_val = str(data.get('slot', '')).strip()
                 cat_val = str(data.get('category', '')).strip()
                 inc_name = bool(data.get('includeName', False))
-                build_trade_query(q_name, league, kind, base, stat_ids, stat_filters, status_option=status_opt, slot=slot_val, category=cat_val, include_name=inc_name)
+                build_trade_query(q_name, league, kind, base, stat_ids, stat_filters, status_option=status_opt, slot=slot_val, category=cat_val, include_name=inc_name, realm=realm)
                 mid = uuid.uuid4().hex[:10]
                 now_ts = time.time()
                 mon_obj = {
                     'id': mid,
+                    'realm': realm,
                     'displayName': d_name,
                     'queryName': q_name,
                     'league': league,
@@ -2412,7 +2437,7 @@ if __name__ == '__main__':
     host = '0.0.0.0'
     port = int(os.environ.get('PORT', '8766'))
     httpd = ThreadingHTTPServer((host, port), Handler)
-    print(f'POE 裝備統計 V3.4.0 (整合 V3.3.3 暗黑介面與 ./data/ 靜態資料庫 + 10 分鐘背景自動監控): http://{host}:{port}/')
+    print(f'POE 裝備統計 V3.5.0 (支援台服 / 國際服切換 + RePoE 資料庫 + 10 分鐘自動監控): http://{host}:{port}/')
     is_cloud = any(os.environ.get(k) for k in ('PORT', 'RENDER', 'ZEABUR', 'RAILWAY_ENVIRONMENT', 'FLY_APP_NAME'))
     if not is_cloud:
         threading.Timer(0.8, lambda: webbrowser.open(f'http://127.0.0.1:{port}/')).start()
