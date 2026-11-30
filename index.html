@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>POE 裝備統計助手 V3.2.3</title>
+<title>POE 裝備統計助手 V3.3.3</title>
 <style>
 :root{
   --page-bg:#0b0a09;
@@ -289,8 +289,18 @@ input::placeholder,textarea::placeholder{color:#6a6052}
 .rarity-badge.magic{background:rgba(90,120,196,.24);color:#9aa8ff;border:1px solid #5a78c4}
 .rarity-badge.normal{background:rgba(120,115,108,.22);color:#d4d0c8;border:1px solid #6e6a64}
 .foulborn-tag{display:inline-block;padding:2px 7px;border-radius:3px;font-size:11px;font-weight:700;background:rgba(147,51,234,.22);color:#d8b4fe;border:1px solid rgba(192,132,252,.5)}
+.inf-tag{display:inline-block;padding:2px 7px;border-radius:3px;font-size:11px;font-weight:700}
+.inf-shaper{background:rgba(59,130,246,.2);color:#93c5fd;border:1px solid rgba(96,165,250,.55)}
+.inf-elder{background:rgba(100,116,139,.25);color:#cbd5e1;border:1px solid rgba(148,163,184,.55)}
+.inf-crusader{background:rgba(99,102,241,.22);color:#a5b4fc;border:1px solid rgba(129,140,248,.55)}
+.inf-redeemer{background:rgba(6,182,212,.2);color:#67e8f9;border:1px solid rgba(34,211,238,.55)}
+.inf-hunter{background:rgba(34,197,94,.2);color:#86efac;border:1px solid rgba(74,222,128,.55)}
+.inf-warlord{background:rgba(239,68,68,.2);color:#fca5a5;border:1px solid rgba(248,113,113,.55)}
 
-.ec-title-row{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.ec-title-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ec-title-toggle{display:inline-flex;align-items:center;gap:7px;cursor:pointer;user-select:none}
+.rare-mode-pill{font-size:11px;font-weight:700;padding:1px 7px;border-radius:3px;background:rgba(184,163,80,.16);color:#e8d88a;border:1px solid rgba(184,163,80,.42);white-space:nowrap}
+.rare-mode-pill.by-name{background:rgba(200,162,90,.28);color:#fff2b8;border-color:#d4b06a}
 .ec-title{font-family:var(--font-serif);font-size:18px;font-weight:700;color:#c8c8c8;text-shadow:0 2px 5px rgba(0,0,0,.85)}
 .equip-card.rarity-unique .ec-title{color:#e88738}
 .equip-card.rarity-rare .ec-title{color:#ffff77}
@@ -330,7 +340,6 @@ input::placeholder,textarea::placeholder{color:#6a6052}
 .src-repoe-base{background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(52,211,153,.48)}
 .src-repoe-gem{background:rgba(62,209,201,.2);color:#3ed1c9;border:1px solid rgba(62,209,201,.55)}
 .src-fuzzy{background:rgba(217,155,74,.2);color:#f7c978;border:1px solid rgba(217,155,74,.52)}
-.src-ai{background:rgba(168,85,247,.22);color:#e9d5ff;border:1px solid rgba(192,132,252,.55)}
 .src-manual{background:rgba(200,162,90,.24);color:#f7dca0;border:1px solid rgba(200,162,90,.6)}
 .src-unmatched{background:rgba(217,119,6,.18);color:#fdba74;border:1px solid rgba(245,158,11,.45)}
 /* Inline Override / Fuzzy Candidate Editor */
@@ -394,12 +403,14 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
 .db-section.repoe-uniq{border-color:#2e6b73;background:linear-gradient(180deg,#121c21 0%,#0e1418 100%)}
 .db-section.repoe-base{border-color:#2c6b53;background:linear-gradient(180deg,#101d18 0%,#0c1411 100%)}
 .db-section.repoe-gem{border-color:#26736e;background:linear-gradient(180deg,#102120 0%,#0b1514 100%)}
+.db-section.gh-sync{border-color:#8a6d43;background:linear-gradient(180deg,#211b13 0%,#14100b 100%)}
 .db-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
 .db-section-head h4{margin:0;font-family:var(--font-serif);font-size:15px;color:var(--gold-hi)}
 .db-section.repoe .db-section-head h4{color:#a5b4fc}
 .db-section.repoe-uniq .db-section-head h4{color:#7dd3fc}
 .db-section.repoe-base .db-section-head h4{color:#6ee7b7}
 .db-section.repoe-gem .db-section-head h4{color:#3ed1c9}
+.db-section.gh-sync .db-section-head h4{color:#f5d590}
 .db-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .db-item-box{
   background:#0d0c0a;border:1px solid #342b21;border-radius:4px;padding:10px 12px;
@@ -436,20 +447,13 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     <div class="brand">
       <span class="brand-logo">P</span>
       <span>POE 裝備統計</span>
-      <span class="ver-pill">V3.2.3</span>
+      <span class="ver-pill">V3.3.3</span>
     </div>
   </div>
   <div class="topbar-right">
     <button type="button" class="top-action" id="openDbModalBtn">
       🌐 官方與 RePoE 資料庫 <span class="nav-pill-count" id="dbStatusBadge">未載入</span>
     </button>
-    <span class="top-divider"></span>
-    <button type="button" class="top-action" id="openAiModalBtn">🤖 AI 翻譯設定</button>
-    <span class="top-divider"></span>
-    <button type="button" class="top-action" id="exportJsonBtn">⬇ 匯出 JSON</button>
-    <span class="top-divider"></span>
-    <button type="button" class="top-action" id="importJsonBtn">⬆ 匯入 JSON</button>
-    <input hidden id="importJsonFile" type="file" accept="application/json,.json">
     <span class="top-divider"></span>
     <button type="button" class="top-action danger-link" id="clearAllBtn">🗑 清空樣本</button>
   </div>
@@ -522,7 +526,6 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
           <span style="font-size:13.5px;font-weight:600;color:var(--text-sub);white-space:nowrap">台服聯盟：</span>
           <input type="text" id="leagueInput" value="巫影密會" placeholder="例如：巫影密會" style="width:145px">
         </div>
-        <button type="button" class="btn btn-purple btn-sm" id="aiTranslateAllBtn">🤖 AI 翻譯未比對項目</button>
         <button type="button" class="btn btn-sky btn-sm" id="resetEquipFilterBtn">重設篩選</button>
       </div>
       <div class="slot-pills" id="slotPills"></div>
@@ -535,7 +538,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
             顯示原文
           </label>
         </div>
-        <span style="font-size:12.5px;color:var(--text-muted)">四階段比對：官方精確 → RePoE 遊戲庫 → 模糊比對 → Gemini AI 備援</span>
+        <span style="font-size:12.5px;color:var(--text-muted)">三階段比對：官方精確 → RePoE 遊戲庫 → 模糊比對</span>
       </div>
       <div class="equip-grid" id="equipGrid"></div>
     </section>
@@ -548,7 +551,6 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       </div>
       <div class="filter-bar">
         <input type="text" id="gemSearchInput" placeholder="搜尋技能寶石中文或英文名稱..." style="flex:1;min-width:210px">
-        <button type="button" class="btn btn-purple btn-sm" id="aiTranslateGemsBtn">🤖 AI 翻譯未比對寶石</button>
         <button type="button" class="btn btn-default btn-sm" id="copyGemsListBtn">複製寶石清單</button>
       </div>
       <div class="table-wrap">
@@ -576,6 +578,22 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       <button type="button" class="btn btn-default btn-xs" id="closeDbModal">關閉 ✕</button>
     </div>
     <div class="modal-body">
+
+      <!-- GitHub Pages / Static Hosting Auto-Sync Section (V3.3.0) -->
+      <div class="db-section gh-sync">
+        <div class="db-section-head">
+          <h4>🚀 GitHub Pages 雲端資料同步（./data/）</h4>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn btn-gold btn-xs" id="syncGithubDataBtn">🔄 立即同步 ./data/ 資料庫</button>
+          </div>
+        </div>
+        <div class="hint-text" style="margin-top:0;color:#dfd0b4">
+          部署至 GitHub Pages 後，訪客開啟網頁會自動從同網域 <code>./data/official/</code> 與 <code>./data/repoe/</code> 載入官方與 RePoE 資料庫。若管理者更新了 GitHub 上的 JSON，點上方按鈕即可強制拉取最新版。
+        </div>
+        <div style="margin-top:8px;padding:7px 11px;border-radius:4px;background:#0d0c0a;border:1px solid #4d3c27;font-size:12.5px;color:var(--text-sub);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+          <span id="ghSyncStatusText">狀態：待檢測（僅於 http/https 網站環境自動同步）</span>
+        </div>
+      </div>
 
       <!-- Official Trade API Section -->
       <div class="db-section">
@@ -663,7 +681,6 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
         </div>
         <div style="margin-top:10px;padding:7px 11px;border-radius:4px;background:#0d0c0a;border:1px solid #352c22;font-size:12.5px;color:var(--text-sub);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
           <span>IndexedDB：<code>PoeStatsV32DB</code> · RePoE 詞綴配對：<strong id="cntRepoePaired" style="color:#a5b4fc">0</strong> 條</span>
-          <span>AI 翻譯快取：<strong id="cntDbAiCache" style="color:#d8b4fe">0</strong> 筆</span>
         </div>
       </div>
 
@@ -741,7 +758,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
           </div>
         </div>
         <div style="margin-top:10px;padding:7px 11px;border-radius:4px;background:#0d0c0a;border:1px solid #24473a;font-size:12.5px;color:var(--text-sub);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
-          <span>RePoE 基底英中成功配對：<strong id="cntRepoeBasePaired" style="color:#6ee7b7">0</strong> 筆（自動剝離 Superior / Synthesised / Fractured 等前綴）</span>
+          <span>RePoE 基底英中成功配對：<strong id="cntRepoeBasePaired" style="color:#6ee7b7">0</strong> 筆（自動剝離前綴，並支援魔法藥水／酊劑基底萃取）</span>
         </div>
       </div>
 
@@ -784,49 +801,14 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
         </div>
       </div>
 
+
     </div>
     <div class="modal-foot">
-      <span class="hint-text" style="margin:0">所有匯入資料與 AI 快取均永久保存於瀏覽器 IndexedDB</span>
+      <span class="hint-text" style="margin:0">所有匯入資料均永久保存於瀏覽器 IndexedDB</span>
       <div style="display:flex;gap:8px">
         <button type="button" class="btn btn-danger btn-sm" id="clearAllDbBtn">🗑 清空所有資料庫快取</button>
         <button type="button" class="btn btn-gold btn-sm" id="doneDbModalBtn">完成</button>
       </div>
-    </div>
-  </div>
-</div>
-
-<!-- Gemini AI Settings Modal -->
-<div class="modal-backdrop" id="aiModal" hidden>
-  <div class="modal-card dialog-sm">
-    <div class="modal-head">
-      <h3>🤖 Gemini AI 台服術語翻譯設定</h3>
-      <button type="button" class="btn btn-default btn-xs" id="closeAiModal">✕</button>
-    </div>
-    <div class="modal-body">
-      <div style="margin-bottom:12px">
-        <label class="form-label" for="aiApiKeyInput">Gemini API Key（選填）</label>
-        <input type="password" id="aiApiKeyInput" placeholder="留空時由預覽環境自動注入；本機開啟請貼上 API Key">
-      </div>
-      <div style="margin-bottom:12px">
-        <label class="form-label" for="aiModelSelect">使用模型</label>
-        <select id="aiModelSelect">
-          <option value="gemini-2.5-flash">gemini-2.5-flash（預設推薦）</option>
-          <option value="gemini-3-flash-preview">gemini-3-flash-preview</option>
-          <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite（快速）</option>
-        </select>
-        <div class="hint-text">專為《流亡黯道 1》台服繁體中文術語優化（例：<code>Chance to Block is Lucky</code> → <code>格擋率很幸運</code>），並自動反查官方 TW Stats 綁定市集 ID，結果永久快取於本機。</div>
-      </div>
-      <div style="padding:10px 12px;background:#0d0c0a;border:1px solid #3a3126;border-radius:4px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-        <span style="font-size:13px;color:var(--text-sub)">已快取 AI 翻譯：<strong id="aiCacheCount" style="color:#d8b4fe">0</strong> 筆</span>
-        <div style="display:flex;gap:6px">
-          <button type="button" class="btn btn-sky btn-xs" id="testAiConnBtn">🧪 測試連線</button>
-          <button type="button" class="btn btn-danger btn-xs" id="clearAiCacheBtn">清除快取</button>
-        </div>
-      </div>
-    </div>
-    <div class="modal-foot" style="justify-content:flex-end">
-      <button type="button" class="btn btn-default btn-sm" id="cancelAiModalBtn">取消</button>
-      <button type="button" class="btn btn-gold btn-sm" id="saveAiModalBtn">儲存設定</button>
     </div>
   </div>
 </div>
@@ -1075,8 +1057,9 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     if(low === "ring 1" || low === "ring1" || raw === "左戒指") return {key:"ring1", label:"左戒指", tag:"左戒指", sub:0};
     if(low === "ring 2" || low === "ring2" || raw === "右戒指") return {key:"ring2", label:"右戒指", tag:"右戒指", sub:0};
     if(low === "belt" || raw === "腰帶") return {key:"belt", label:"腰帶", tag:"腰帶", sub:0};
+    const nameLow = String(item.name || "").toLowerCase();
     const fm = low.match(/^flask\s*(\d+)/);
-    if(fm || low.includes("flask") || baseLow.includes("flask") || raw.includes("藥水")){
+    if(fm || low.includes("flask") || baseLow.includes("flask") || nameLow.includes("flask") || baseLow.includes("tincture") || nameLow.includes("tincture") || raw.includes("藥水") || raw.includes("藥劑") || raw.includes("酊劑")){
       const n = fm ? Number(fm[1]) : 0;
       return {key:"flask", label:"藥水", tag:n ? ("藥水 " + n) : "藥水", sub:n};
     }
@@ -1184,6 +1167,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     repoeBaseEn: new Map(),           // Metadata path key -> enName
     repoeBaseTw: new Map(),           // Metadata path key -> twName
     repoeBaseEnToTw: new Map(),       // enName.toLowerCase() -> twName
+    repoeBaseFlaskKeys: [],           // flask/tincture enLower keys sorted by length desc
     repoeBaseCounts: {en:0, tw:0, paired:0},
 
     // RePoE gems name catalog (V3.2.3)
@@ -1499,6 +1483,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
 
   function rebuildRepoeBasePairs(){
     db.repoeBaseEnToTw = new Map();
+    db.repoeBaseFlaskKeys = [];
     if(!db.repoeBaseEn.size || !db.repoeBaseTw.size){
       db.repoeBaseCounts.paired = 0;
       return;
@@ -1509,6 +1494,9 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
         db.repoeBaseEnToTw.set(enName.toLowerCase(), twName);
       }
     }
+    db.repoeBaseFlaskKeys = Array.from(db.repoeBaseEnToTw.keys())
+      .filter(k => k.includes("flask") || k.includes("tincture"))
+      .sort((a, b) => b.length - a.length);
     db.repoeBaseCounts.paired = db.repoeBaseEnToTw.size;
   }
 
@@ -1644,6 +1632,24 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     return "";
   }
 
+
+  // Extract base flask/tincture name from magic/normal flask titles (e.g. "Flagellant's Sulphur Flask of the Cheetah" -> "硫磺藥劑")
+  function lookupFlaskInMap(enLower, mapObj, sortedKeys){
+    if(!enLower || !mapObj || !mapObj.size) return "";
+    if(mapObj.has(enLower)) return mapObj.get(enLower);
+    const stripped = enLower.replace(BASE_PREFIX_RE, "").trim();
+    if(stripped && mapObj.has(stripped)) return mapObj.get(stripped);
+    const keys = sortedKeys || Array.from(mapObj.keys()).filter(k => k.includes("flask") || k.includes("tincture")).sort((a, b) => b.length - a.length);
+    for(const k of keys){
+      if(!k || !enLower.includes(k)) continue;
+      const escaped = k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      if(new RegExp("(^|[^a-z])" + escaped + "($|[^a-z])").test(enLower)){
+        return mapObj.get(k);
+      }
+    }
+    return "";
+  }
+
   // Reverse-lookup official TW stats by Chinese text to bind trade stat ID
   function reverseLookupTwStatId(zhText, prefKind){
     if(!zhText || !db.twNormMap.size) return null;
@@ -1660,9 +1666,6 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
   const STORE_CHARS = "poeStatsV32_chars";
   const STORE_ITEM_OV = "poeStatsV32_itemOverrides";
   const STORE_MOD_OV = "poeStatsV32_modOverrides";
-  const STORE_AI_CACHE = "poeStatsV32_aiCache";
-  const STORE_AI_KEY = "poeStatsV32_aiApiKey";
-  const STORE_AI_MODEL = "poeStatsV32_aiModel";
   const STORE_LEAGUE = "poeStatsV32_league";
 
   const state = {
@@ -1672,11 +1675,9 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     activeSlotFilter: "all",
     itemOverrides: {},  // "unique|Svalinn" -> {zh}
     modOverrides: {},   // normEn -> {id, option, zh, en, kind}
-    aiCache: {},        // "mod|normEn" or "item|kind|enLow" -> {zh, id?, option?}
-    aiApiKey: safeStorage.get(STORE_AI_KEY, ""),
-    aiModel: safeStorage.get(STORE_AI_MODEL, "gemini-2.5-flash"),
     showOrigEn: safeStorage.get("poeStatsV32_showOrigEn", "false") === "true",
     cardModsMap: {},
+    rareIncludeNameMap: {},
     editingMod: null,
     ovSearchCache: {},
     renderedCards: [],
@@ -1688,8 +1689,6 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       safeStorage.set(STORE_CHARS, JSON.stringify(state.chars));
       safeStorage.set(STORE_ITEM_OV, JSON.stringify(state.itemOverrides));
       safeStorage.set(STORE_MOD_OV, JSON.stringify(state.modOverrides));
-      safeStorage.set(STORE_AI_CACHE, JSON.stringify(state.aiCache));
-      idbSet("aiCacheBackup", state.aiCache);
     }catch(e){}
   }
 
@@ -1709,7 +1708,61 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     "EnergyShieldBasePercentile:","BasePercentile:","DefencePercentile:","CraftedMods:",
     "Prefix:","Suffix:","League:","Source:","Talisman Tier:","Memory Strands:"
   ];
-  const IGNORE_EXACT = new Set(["Corrupted","Mirrored","Split","Fractured Item","Historic","Synthesised Item","Foil Unique"]);
+  const IGNORE_EXACT = new Set([
+    "Corrupted","已汙染","已污染","Passage","Mirrored","Split","Fractured Item","Historic","Synthesised Item","Foil Unique",
+    "Searing Exarch Item","Eater of Worlds Item","熾灼Exarch物品","吞噬天地物品","灼熱總督物品","吞噬者物品"
+  ]);
+  const IGNORE_EXACT_LOWER = new Set(Array.from(IGNORE_EXACT).map(s => s.toLowerCase()));
+
+  function isIgnoredModLine(rawLine){
+    const s = String(rawLine || "").replace(/\{[^}]*\}/g, "").trim();
+    if(!s) return true;
+    return IGNORE_EXACT_LOWER.has(s.toLowerCase());
+  }
+
+  const INFLUENCE_DEFS = [
+    {key:"shaper",   en:"Shaper",   zh:"塑界者",   search:"塑界者 Shaper",            aliases:["shaper","shaper item","塑界者","塑界者物品"]},
+    {key:"elder",    en:"Elder",    zh:"尊師",     search:"異界尊師 尊師 Elder",       aliases:["elder","elder item","尊師","尊師物品","異界尊師","異界尊師物品"]},
+    {key:"crusader", en:"Crusader", zh:"聖戰軍王", search:"聖戰軍王 Crusader",         aliases:["crusader","crusader item","聖戰軍王","聖戰軍王物品"]},
+    {key:"redeemer", en:"Redeemer", zh:"救贖者",   search:"救贖者 Redeemer",           aliases:["redeemer","redeemer item","救贖者","救贖者物品"]},
+    {key:"hunter",   en:"Hunter",   zh:"狩獵者",   search:"狩獵者 Hunter",             aliases:["hunter","hunter item","狩獵者","狩獵者物品"]},
+    {key:"warlord",  en:"Warlord",  zh:"總督軍",   search:"總督軍 Warlord",            aliases:["warlord","warlord item","總督軍","總督軍物品"]}
+  ];
+  const INFLUENCE_BY_KEY = Object.create(null);
+  const INFLUENCE_ALIAS_MAP = new Map();
+  INFLUENCE_DEFS.forEach(def => {
+    INFLUENCE_BY_KEY[def.key] = def;
+    def.aliases.forEach(a => INFLUENCE_ALIAS_MAP.set(a.toLowerCase(), def.key));
+  });
+
+  function detectInfluenceLine(rawLine){
+    const s = String(rawLine || "").replace(/\{[^}]*\}/g, "").trim();
+    if(!s) return {isInfluence:false, keys:[]};
+    const low = s.toLowerCase();
+
+    // Direct line match: e.g. "Shaper Item", "Elder Item", "Crusader Item", "塑界者物品", "尊師"
+    if(INFLUENCE_ALIAS_MAP.has(low)){
+      return {isInfluence:true, keys:[INFLUENCE_ALIAS_MAP.get(low)]};
+    }
+
+    // Header line match: "Has Influence: Shaper" or "Influence: Shaper, Elder"
+    const m = s.match(/^(?:Has\s+)?Influence\s*:\s*(.+)$/i);
+    if(m){
+      const found = [];
+      const parts = m[1].split(/[,/|]+/).map(x => x.trim().toLowerCase()).filter(Boolean);
+      parts.forEach(p => {
+        const k = INFLUENCE_ALIAS_MAP.get(p);
+        if(k && !found.includes(k)) found.push(k);
+      });
+      return {isInfluence:true, keys:found};
+    }
+
+    // Also suppress Eldritch influence lines from showing as explicit mods
+    if(/^(?:searing\s+exarch|eater\s+of\s+worlds)(?:\s+item)?$/i.test(low)){
+      return {isInfluence:true, keys:[]};
+    }
+    return {isInfluence:false, keys:[]};
+  }
 
   async function inflateWithStream(bytes, format){
     if(typeof DecompressionStream !== "function"){
@@ -1769,11 +1822,20 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     const rLine = lines[rIdx];
     const rarity = normalizeRarity(rLine.slice(rLine.indexOf(":") + 1));
     const name = lines[rIdx + 1] || "";
-    const metaRe = /^(?:Unique ID|Item Level|Implicits|Quality|LevelReq|Sockets|Crafted|Radius|Limited to|Armour|Evasion|Energy Shield):/i;
-    let base = (lines.length > rIdx + 2 && !metaRe.test(lines[rIdx + 2])) ? lines[rIdx + 2] : "";
-    if(rarity === "MAGIC" && !base) base = lines.slice(rIdx + 2).find(x => x.endsWith(" Flask")) || "";
+    const isMetaHeaderLine = l => /^[A-Za-z][A-Za-z0-9_ ]{1,30}:/.test(l) || isIgnoredModLine(l) || detectInfluenceLine(l).isInfluence;
+    let base = "";
+    if(rarity === "RARE" || rarity === "UNIQUE"){
+      base = (lines.length > rIdx + 2 && !isMetaHeaderLine(lines[rIdx + 2])) ? lines[rIdx + 2] : "";
+    }else{
+      // MAGIC / NORMAL items in PoE & PoB have only 1 name/base line (rIdx + 1);
+      // only accept rIdx + 2 as base if it is a clean base line ending with Flask/Tincture and has no ":" or digits.
+      const line2 = lines[rIdx + 2] || "";
+      if(line2 && !isMetaHeaderLine(line2) && !/\d/.test(line2) && /(?:Flask|Tincture)$/i.test(line2)){
+        base = line2;
+      }
+    }
 
-    const mods = [], modEntries = [];
+    const mods = [], modEntries = [], influences = [];
     let implicitCount = 0, seenImp = false, remImp = 0;
 
     for(const rawLine of lines.slice(rIdx + 2)){
@@ -1784,8 +1846,13 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
         remImp = implicitCount;
         continue;
       }
+      const infHit = detectInfluenceLine(rawLine);
+      if(infHit.isInfluence){
+        infHit.keys.forEach(k => { if(!influences.includes(k)) influences.push(k); });
+        continue;
+      }
       if(
-        rawLine === base || IGNORE_EXACT.has(rawLine) ||
+        rawLine === base || isIgnoredModLine(rawLine) ||
         IGNORE_PREFIXES.some(p => rawLine.startsWith(p)) ||
         (/^[A-Za-z][A-Za-z0-9_ ]{1,30}:/.test(rawLine) && !rawLine.toLowerCase().startsWith("added small passive skills"))
       ) continue;
@@ -1815,7 +1882,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       mods.push(clean);
       modEntries.push({text:clean, preferred:pref});
     }
-    return {rarity, name, base, mods, mod_entries:modEntries, implicit_count:implicitCount};
+    return {rarity, name, base, mods, mod_entries:modEntries, implicit_count:implicitCount, influences};
   }
 
   async function parsePobClient(rawInput, source){
@@ -1887,7 +1954,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
   }
 
   /* =========================================================================
-     6. 4-Stage Modifier Translation Engine & Item Name Resolver
+     6. 3-Stage Modifier Translation Engine & Item Name Resolver
      ========================================================================= */
   function getOfficialTwText(id, option){
     const twEntry = db.twStatsById[id];
@@ -2011,20 +2078,6 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       };
     }
 
-    // Stage 4: Gemini AI Cached Fallback + Auto Reverse-Lookup Official TW Trade ID
-    const aiHit = state.aiCache["mod|" + nk];
-    if(aiHit && aiHit.zh){
-      const rev = reverseLookupTwStatId(aiHit.zh, pref);
-      const boundId = rev ? rev.id : (aiHit.id || null);
-      const boundOpt = rev ? rev.option : (aiHit.option ?? null);
-      const k = boundId ? String(boundId).split(".")[0] : pref;
-      return {
-        mod:modText, id:boundId, option:boundOpt, kind:k, kindLabel:KIND_LABELS[k] || "外顯",
-        zh:aiHit.zh, en:modText, rolls, sourceType:"ai", fuzzyScore:0,
-        checked:false, minValue:"", candidates:fuzzyCands
-      };
-    }
-
     // Unmatched fallback
     return {
       mod:modText, id:null, option:null, kind:pref, kindLabel:KIND_LABELS[pref] || "外顯",
@@ -2033,15 +2086,15 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     };
   }
 
-  const BASE_PREFIX_RE = /^(?:(?:superior|synthesised|fractured|mirrored|split|foulborn|blighted|blight-ravaged|shaper|elder)\s+)+/i;
+  const BASE_PREFIX_RE = /^(?:(?:superior|synthesised|fractured|mirrored|split|foulborn|blighted|blight-ravaged|shaper|elder|crusader|redeemer|hunter|warlord)\s+)+/i;
 
-  // Name Resolution: Manual Override -> RePoE Uniques / RePoE Base Items -> Official Trade Items -> Gemini AI Cache -> Unmatched
+  // Name Resolution: Manual Override -> RePoE Uniques / RePoE Base Items -> Official Trade Items -> Unmatched
   function resolveItemName(rawName, kind){
     const en = String(rawName || "").trim();
     if(!en) return {zh:"", source:"none"};
     if(/[\u3400-\u9fff]/.test(en)) return {zh:en, source:"native"};
 
-    const ov = state.itemOverrides[kind + "|" + en];
+    const ov = state.itemOverrides[kind + "|" + en] || (kind === "flask" ? state.itemOverrides["base|" + en] : null);
     if(ov && ov.zh) return {zh:ov.zh, source:"manual"};
 
     const low = en.toLowerCase();
@@ -2057,12 +2110,16 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       }
     }
 
-    // Priority 2 for Base Items: RePoE base_items 1-to-1 Metadata key-matched catalog
-    if(kind === "base" && db.repoeBaseEnToTw.size){
+    // Priority 2 for Base Items (and Flask fallback): RePoE base_items 1-to-1 Metadata key-matched catalog
+    if((kind === "base" || kind === "flask") && db.repoeBaseEnToTw.size){
       if(db.repoeBaseEnToTw.has(low)) return {zh:db.repoeBaseEnToTw.get(low), source:"repoe_base"};
       const stripped = low.replace(BASE_PREFIX_RE, "").trim();
       if(stripped && db.repoeBaseEnToTw.has(stripped)){
         return {zh:db.repoeBaseEnToTw.get(stripped), source:"repoe_base"};
+      }
+      if(kind === "flask"){
+        const subZh = lookupFlaskInMap(low, db.repoeBaseEnToTw, db.repoeBaseFlaskKeys);
+        if(subZh) return {zh:subZh, source:"repoe_base"};
       }
     }
 
@@ -2072,16 +2129,20 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       if(gemZh) return {zh:gemZh, source:"repoe_gem"};
     }
 
-    const map = db.itemEnToTw[kind];
+    const map = db.itemEnToTw[kind === "flask" ? "base" : kind];
     if(map && map.size){
       if(map.has(low)) return {zh:map.get(low), source:"official"};
       if(kind === "unique"){
         if(low.startsWith("replica ") && map.has(low.slice(8).trim())) return {zh:"贗品．" + map.get(low.slice(8).trim()), source:"official"};
         if(low.startsWith("foulborn ") && map.has(low.slice(9).trim())) return {zh:"穢生．" + map.get(low.slice(9).trim()), source:"official"};
       }
-      if(kind === "base"){
+      if(kind === "base" || kind === "flask"){
         const cleaned = low.replace(BASE_PREFIX_RE, "").trim();
         if(map.has(cleaned)) return {zh:map.get(cleaned), source:"official"};
+        if(kind === "flask"){
+          const subZh = lookupFlaskInMap(low, map);
+          if(subZh) return {zh:subZh, source:"official"};
+        }
       }
       if(kind === "gem"){
         if(!low.endsWith(" support") && map.has(low + " support")) return {zh:map.get(low + " support"), source:"official"};
@@ -2095,171 +2156,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       }
     }
 
-    const ai = state.aiCache["item|" + kind + "|" + en.toLowerCase()];
-    if(ai && ai.zh) return {zh:ai.zh, source:"ai"};
-
     return {zh:"", source:"unmatched"};
-  }
-
-  /* =========================================================================
-     7. Gemini AI Translation Client (PoE 1 TW Official Terms + Backoff)
-     ========================================================================= */
-  async function callGeminiTranslate(items){
-    if(!items.length) return {};
-    const apiKey = (state.aiApiKey || "").trim();
-    const model = (state.aiModel || "gemini-2.5-flash").trim();
-    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-
-    const systemPrompt = [
-      "你是《流亡黯道 1 (Path of Exile 1)》台灣伺服器（Garena/台服官方繁體中文）的專業翻譯專家。",
-      "請將輸入的 JSON 陣列中每一筆英文（裝備傳奇名稱、基底名稱、技能寶石名稱、或裝備詞綴）精準翻譯為 PoE 1 台服官方繁體中文術語。",
-      "嚴格規則：",
-      "1. 詞綴中的數值（如 +98、15%、25）請改用 # 符號代表數值佔位（例如 '+98 to maximum Life' -> '+# 最大生命'，'18% increased maximum Energy Shield' -> '增加 #% 最大能量護盾'）。",
-      "2. 若詞綴沒有數值（例如 'Chance to Block is Lucky'），請直接翻譯為台服官方寫法（例如 '格擋率很幸運'）。",
-      "3. 傳奇名稱範例：'Svalinn' -> '斯瓦林'，'Foulborn Crown of the Inward Eye' -> '穢生．暗眼之冠'，'Mageblood' -> '魔血'，'Void Battery' -> '虛空電池'。",
-      "4. 僅輸出 JSON 陣列，每筆包含 key 與 zh 兩個字串欄位，不可包含多餘說明。"
-    ].join("\n");
-
-    const payload = {
-      systemInstruction: {parts: [{text: systemPrompt}]},
-      contents: [{parts: [{text: JSON.stringify(items)}]}],
-      generationConfig: {
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: "ARRAY",
-          items: {
-            type: "OBJECT",
-            properties: {
-              key: {type: "STRING"},
-              zh: {type: "STRING"}
-            },
-            required: ["key", "zh"]
-          }
-        }
-      }
-    };
-
-    const delays = [1000, 2000, 4000];
-    let lastErr = null;
-    for(let attempt = 0; attempt <= delays.length; attempt++){
-      try{
-        const res = await fetch(apiUrl, {
-          method: "POST",
-          headers: {"Content-Type": "application/json"},
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-        if(!res.ok){
-          const msg = (data && data.error && data.error.message) ? data.error.message : ("HTTP " + res.status);
-          if((res.status === 429 || res.status >= 500) && attempt < delays.length){
-            await new Promise(r => setTimeout(r, delays[attempt]));
-            continue;
-          }
-          throw Error(msg);
-        }
-        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        const parsed = JSON.parse(rawText);
-        const out = {};
-        if(Array.isArray(parsed)){
-          parsed.forEach(row => {
-            if(row && row.key && typeof row.zh === "string" && row.zh.trim()){
-              out[row.key] = row.zh.trim();
-            }
-          });
-        }
-        return out;
-      }catch(err){
-        lastErr = err;
-        if(attempt < delays.length){
-          await new Promise(r => setTimeout(r, delays[attempt]));
-        }
-      }
-    }
-    throw lastErr || Error("Gemini API 呼叫失敗");
-  }
-
-  async function aiTranslateUnmatchedOnCurrentChar(mode){
-    const c = currentChar();
-    if(!c){ showNotice("請先匯入角色樣本", "warn"); return; }
-
-    const reqMap = new Map();
-    if(mode === "equip" || mode === "all"){
-      const cards = getCharacterCards(c);
-      cards.forEach(card => {
-        if(card.rarity === "UNIQUE" && card.name){
-          const r = resolveItemName(card.name, "unique");
-          if(r.source === "unmatched"){
-            const k = "item|unique|" + card.name.toLowerCase();
-            reqMap.set(k, {key:k, type:"unique_name", en:card.name});
-          }
-        }
-        if(card.base){
-          const rb = resolveItemName(card.base, "base");
-          if(rb.source === "unmatched"){
-            const k = "item|base|" + card.base.toLowerCase();
-            reqMap.set(k, {key:k, type:"base_item", en:card.base});
-          }
-        }
-        const mods = getCardMods(card);
-        mods.forEach(m => {
-          if(m.sourceType === "unmatched"){
-            const nk = normStatKey(m.mod);
-            const k = "mod|" + nk;
-            if(!reqMap.has(k)) reqMap.set(k, {key:k, type:"modifier", en:m.mod});
-          }
-        });
-      });
-    }
-    if(mode === "gems" || mode === "all"){
-      (c.skills || []).forEach(g => {
-        const rg = resolveItemName(g.name, "gem");
-        if(rg.source === "unmatched"){
-          const k = "item|gem|" + g.name.toLowerCase();
-          reqMap.set(k, {key:k, type:"skill_gem", en:g.name});
-        }
-      });
-    }
-
-    const reqList = Array.from(reqMap.values());
-    if(!reqList.length){
-      showNotice("目前頁面的所有裝備、寶石與詞綴皆已完成比對或翻譯！");
-      return;
-    }
-
-    showNotice(`🤖 正在呼叫 Gemini AI（${state.aiModel}）翻譯 ${reqList.length} 筆未比對項目，請稍候…`);
-    let translatedCount = 0;
-    let boundIdCount = 0;
-    const chunkSize = 25;
-
-    try{
-      for(let i = 0; i < reqList.length; i += chunkSize){
-        const chunk = reqList.slice(i, i + chunkSize);
-        const resultMap = await callGeminiTranslate(chunk);
-        for(const item of chunk){
-          const zh = resultMap[item.key];
-          if(!zh) continue;
-          const cacheEntry = {zh};
-          if(item.key.startsWith("mod|")){
-            const rev = reverseLookupTwStatId(zh, "explicit");
-            if(rev){
-              cacheEntry.id = rev.id;
-              cacheEntry.option = rev.option ?? null;
-              boundIdCount++;
-            }
-          }
-          state.aiCache[item.key] = cacheEntry;
-          translatedCount++;
-        }
-      }
-      state.cardModsMap = {};
-      saveState();
-      updateDbStatusUI();
-      renderCurrentView();
-      const idNote = boundIdCount ? `（其中 ${boundIdCount} 條詞綴已自動反查綁定官方市集 ID）` : "";
-      showNotice(`🤖 AI 翻譯完成！成功翻譯 ${translatedCount} 筆並永久快取於本機${idNote}。`);
-    }catch(err){
-      showNotice(`AI 翻譯失敗：${err.message}（若為本機開啟，請點右上角「🤖 AI 翻譯設定」填入 Gemini API Key）`, "error");
-    }
   }
 
   /* =========================================================================
@@ -2283,6 +2180,14 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       }
       if(Object.keys(misc).length) query.filters = {misc_filters: {filters: misc}};
     }else if(opts.kind === "rare"){
+      const typeFilters = {rarity: {option: "rare"}};
+      if(opts.includeName && opts.type){
+        query.type = opts.type;
+      }else if(opts.category){
+        typeFilters.category = {option: opts.category};
+      }
+      query.filters = {type_filters: {filters: typeFilters}};
+    }else if(opts.kind === "other"){
       if(opts.type) query.type = opts.type;
     }
 
@@ -2305,6 +2210,49 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     return `https://pathofexile.tw/trade/search/${encodeURIComponent(league)}?q=${encodeURIComponent(JSON.stringify(payload))}`;
   }
 
+  function inferTradeCategory(card){
+    const slot = card.slotKey;
+    const baseEn = String(card.base || "").toLowerCase();
+    const baseZh = String(resolveItemName(card.base || "", slot === "flask" ? "flask" : "base").zh || "");
+    const hay = baseEn + " " + baseZh;
+
+    if(slot === "helmet") return {option:"armour.helmet", label:"頭盔"};
+    if(slot === "body") return {option:"armour.chest", label:"胸甲"};
+    if(slot === "gloves") return {option:"armour.gloves", label:"手套"};
+    if(slot === "boots") return {option:"armour.boots", label:"鞋子"};
+    if(slot === "amulet") return {option:"accessory.amulet", label:"項鍊"};
+    if(slot === "ring1" || slot === "ring2") return {option:"accessory.ring", label:"戒指"};
+    if(slot === "belt") return {option:"accessory.belt", label:"腰帶"};
+    if(slot === "flask") return {option:"flask", label:"藥水"};
+    if(slot === "jewel"){
+      if(/cluster\s+jewel|星團珠寶/i.test(hay)) return {option:"jewel.cluster", label:"星團珠寶"};
+      if(/eye\s+jewel|深淵珠寶|蒼白之眼|幽影之眼|兇殘之眼|催眠之眼/i.test(hay)) return {option:"jewel.abyss", label:"深淵珠寶"};
+      return {option:"jewel", label:"珠寶"};
+    }
+    if(slot === "weapon1" || slot === "weapon2"){
+      if(/shield|buckler|盾/i.test(hay)) return {option:"armour.shield", label:"盾牌"};
+      if(/quiver|箭袋/i.test(hay)) return {option:"armour.quiver", label:"箭袋"};
+      if(/wand|法杖|魔杖/i.test(hay)) return {option:"weapon.wand", label:"法杖"};
+      if(/\bbow\b|長弓|短弓|反曲弓|骨弓|帝國弓|脊弓|叢林弓|弓$/i.test(hay)) return {option:"weapon.bow", label:"弓"};
+      if(/claw|paw|fist|爪/i.test(hay)) return {option:"weapon.claw", label:"爪"};
+      if(/dagger|kris|sai|knife|stiletto|skean|匕首/i.test(hay)) return {option:"weapon.dagger", label:"匕首"};
+      if(/sceptre|sekhem|fetish|權杖/i.test(hay)) return {option:"weapon.sceptre", label:"權杖"};
+      if(/staff|quarterstaff|長杖/i.test(hay)) return {option:"weapon.staff", label:"長杖"};
+      if(/two[- ]?hand.*sword|greatsword|claymore|bastard\s+sword|雙手劍/i.test(hay)) return {option:"weapon.twosword", label:"雙手劍"};
+      if(/sword|rapier|foil|sabre|cutlass|劍/i.test(hay)) return {option:"weapon.onesword", label:"單手劍"};
+      if(/two[- ]?hand.*axe|labrys|karui\s+chopper|vaal\s+axe|despot\s+axe|雙手斧/i.test(hay)) return {option:"weapon.twoaxe", label:"雙手斧"};
+      if(/axe|cleaver|hatchet|tomahawk|斧/i.test(hay)) return {option:"weapon.oneaxe", label:"單手斧"};
+      if(/two[- ]?hand.*mace|maul|piledriver|雙手錘/i.test(hay)) return {option:"weapon.twomace", label:"雙手錘"};
+      if(/mace|club|hammer|gavel|錘/i.test(hay)) return {option:"weapon.onemace", label:"單手錘"};
+      return {option:"weapon", label:"武器"};
+    }
+    return {option:"", label:card.slotLabel || "裝備"};
+  }
+
+  function isRareNameChecked(card){
+    return !!state.rareIncludeNameMap[card.cardKey];
+  }
+
   /* =========================================================================
      9. Data Helpers & View Renderers
      ========================================================================= */
@@ -2319,9 +2267,21 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     return (charObj.items || []).map((it, idx) => {
       const slotInfo = classifySlot(it);
       const rarity = normalizeRarity(it.rarity);
-      const rawEntries = (Array.isArray(it.mod_entries) && it.mod_entries.length)
+      const influences = Array.isArray(it.influences) ? it.influences.filter(k => !!INFLUENCE_BY_KEY[k]) : [];
+      const rawAll = (Array.isArray(it.mod_entries) && it.mod_entries.length)
         ? it.mod_entries
         : (it.mods || []).map(txt => ({text:txt, preferred:"explicit"}));
+      const rawEntries = [];
+      for(const entry of rawAll){
+        const txt = typeof entry === "string" ? entry : (entry && entry.text ? entry.text : "");
+        if(isIgnoredModLine(txt)) continue;
+        const infHit = detectInfluenceLine(txt);
+        if(infHit.isInfluence){
+          infHit.keys.forEach(k => { if(!influences.includes(k)) influences.push(k); });
+          continue;
+        }
+        rawEntries.push(entry);
+      }
       return {
         cardKey: `${charObj.id}|${idx}|${slotInfo.key}|${it.name || ""}|${it.base || ""}`,
         name: String(it.name || "").trim(),
@@ -2334,6 +2294,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
         subOrder: slotInfo.sub || 0,
         origIdx: idx,
         rarity,
+        influences,
         modEntries: rawEntries
       };
     }).sort((a,b) => a.slotOrder - b.slotOrder || a.subOrder - b.subOrder || a.origIdx - b.origIdx);
@@ -2347,8 +2308,19 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
   }
 
   function getCardDisplay(card){
-    const baseRes = resolveItemName(card.base, "base");
-    const baseZh = baseRes.zh || card.base || "";
+    const isFlask = card.slotKey === "flask";
+    const baseKind = isFlask ? "flask" : "base";
+    let baseRes = {zh:"", source:"none"};
+    if(card.rarity === "MAGIC" || card.rarity === "NORMAL"){
+      const cleanBase = (card.base && !/^[A-Za-z][A-Za-z0-9_ ]{1,30}:/.test(card.base)) ? card.base : "";
+      const tryName = card.name ? resolveItemName(card.name, baseKind) : {zh:"", source:"none"};
+      const tryBase = cleanBase ? resolveItemName(cleanBase, baseKind) : {zh:"", source:"none"};
+      baseRes = tryName.zh ? tryName : (tryBase.zh ? tryBase : (tryName.source !== "none" ? tryName : tryBase));
+    }else{
+      const baseRaw = card.base || (isFlask && card.rarity !== "UNIQUE" ? card.name : "");
+      baseRes = resolveItemName(baseRaw, baseKind);
+    }
+    const baseZh = baseRes.zh || (card.rarity === "MAGIC" || card.rarity === "NORMAL" ? "" : (card.base || ""));
     if(card.rarity === "RARE"){
       if(SLOT_MAP[card.slotKey] && SLOT_MAP[card.slotKey].keepRareName){
         const title = baseZh || card.slotLabel;
@@ -2372,7 +2344,8 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       };
     }
     const title = baseZh || card.name || card.slotLabel;
-    return {title, subtitle:"", source:baseRes.source, foulborn:false, searchType:baseRes.zh || ""};
+    const sub = (isFlask && state.showOrigEn && card.name && card.name !== title) ? card.name : "";
+    return {title, subtitle:sub, source:baseRes.source, foulborn:false, searchType:baseRes.zh || ""};
   }
 
   function renderNameSourceBadge(source){
@@ -2380,7 +2353,6 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     if(source === "repoe_base") return `<span class="src-tag src-repoe-base">RePoE 基底</span>`;
     if(source === "repoe_gem") return `<span class="src-tag src-repoe-gem">RePoE 寶石</span>`;
     if(source === "official") return `<span class="src-tag src-official">官方市集</span>`;
-    if(source === "ai") return `<span class="src-tag src-ai">AI 翻譯</span>`;
     if(source === "manual") return `<span class="src-tag src-manual">手動修正</span>`;
     if(source === "unmatched") return `<span class="src-tag src-unmatched">待翻譯</span>`;
     return "";
@@ -2396,7 +2368,6 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
   }
 
   function updateDbStatusUI(){
-    const aiCnt = Object.keys(state.aiCache).length;
     if($("cntEnStats")){ $("cntEnStats").textContent = db.counts.enStats + " 筆"; $("cntEnStats").className = "db-cnt" + (db.counts.enStats ? " ok" : ""); }
     if($("cntTwStats")){ $("cntTwStats").textContent = db.counts.twStats + " 筆"; $("cntTwStats").className = "db-cnt" + (db.counts.twStats ? " ok" : ""); }
     if($("cntEnItems")){ $("cntEnItems").textContent = db.counts.enItems + " 筆"; $("cntEnItems").className = "db-cnt" + (db.counts.enItems ? " ok" : ""); }
@@ -2413,8 +2384,6 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     if($("cntRepoeGemsEn")){ $("cntRepoeGemsEn").textContent = db.repoeGemsCounts.en + " 筆"; $("cntRepoeGemsEn").className = "db-cnt" + (db.repoeGemsCounts.en ? " ok" : ""); }
     if($("cntRepoeGemsTw")){ $("cntRepoeGemsTw").textContent = db.repoeGemsCounts.tw + " 筆"; $("cntRepoeGemsTw").className = "db-cnt" + (db.repoeGemsCounts.tw ? " ok" : ""); }
     if($("cntRepoeGemsPaired")) $("cntRepoeGemsPaired").textContent = db.repoeGemsCounts.paired;
-    if($("cntDbAiCache")) $("cntDbAiCache").textContent = aiCnt;
-    if($("aiCacheCount")) $("aiCacheCount").textContent = aiCnt;
 
     const badge = $("dbStatusBadge");
     if(badge){
@@ -2502,18 +2471,26 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     });
   }
 
-  function buildOvEditorHtml(cardKey, mi, mod){
-    const sk = cardKey + "|" + mi;
-    const list = state.ovSearchCache[sk] !== undefined ? state.ovSearchCache[sk] : (mod.candidates || []);
-    const rowsHtml = list.length
-      ? `<div class="mod-ov-list">${list.map((c, ci) => `<div class="mod-ov-item">
+  function buildOvResultsHtml(cardKey, mi, list, hasQuery){
+    if(list && list.length){
+      return `<div class="mod-ov-list">${list.map((c, ci) => `<div class="mod-ov-item">
           <div style="flex:1;min-width:140px">
             <div><span class="affix-badge affix-${esc(c.kind)}">${esc(c.kindLabel)}</span><strong>${esc(c.zh)}</strong>${c.score && c.score < 1 ? ` <span class="src-tag src-fuzzy">${Math.round(c.score * 100)}%</span>` : ""}</div>
             ${c.en ? `<div style="font-size:11.5px;color:var(--text-muted)">${esc(c.en)}</div>` : ""}
           </div>
           <button type="button" class="btn btn-gold btn-xs" data-ov-apply="${esc(cardKey)}" data-ov-mi="${mi}" data-ov-ci="${ci}">套用</button>
-        </div>`).join("")}</div>`
-      : `<div style="font-size:12px;color:var(--text-muted);margin-top:6px">${db.allTwStatsList.length ? "請輸入中文或英文關鍵字搜尋官方詞綴庫（如：生命、抗性、格擋）" : "尚未載入官方 TW 詞綴庫，請先點右上角「🌐 官方與 RePoE 資料庫」匯入，或點「✨ AI」翻譯。"}</div>`;
+        </div>`).join("")}</div>`;
+    }
+    if(!db.allTwStatsList.length){
+      return `<div style="font-size:12px;color:var(--text-muted);margin-top:6px">尚未載入官方 TW 詞綴庫，請先點右上角「🌐 官方與 RePoE 資料庫」匯入。</div>`;
+    }
+    return `<div style="font-size:12px;color:var(--text-muted);margin-top:6px">${hasQuery ? "找不到符合的官方詞綴，請嘗試更換關鍵字或切換類型。" : "請輸入中文或英文關鍵字搜尋官方詞綴庫（如：生命、抗性、格擋）"}</div>`;
+  }
+
+  function buildOvEditorHtml(cardKey, mi, mod){
+    const sk = cardKey + "|" + mi;
+    const hasCache = state.ovSearchCache[sk] !== undefined;
+    const list = hasCache ? state.ovSearchCache[sk] : (mod.candidates || []);
 
     return `<div class="mod-ov-editor">
       <div class="mod-ov-head">
@@ -2536,11 +2513,11 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
           </select>
         </div>
         <div style="flex:1;min-width:130px">
-          <input type="text" data-ov-query="${esc(cardKey)}" data-ov-mi="${mi}" placeholder="搜尋已匯入的官方詞綴庫…">
+          <input type="text" data-ov-query="${esc(cardKey)}" data-ov-mi="${mi}" placeholder="搜尋已匯入的官方詞綴庫…" autocomplete="off">
         </div>
         <button type="button" class="btn btn-sky-solid btn-xs" data-ov-search="${esc(cardKey)}" data-ov-mi="${mi}">搜尋</button>
       </div>
-      ${rowsHtml}
+      <div data-ov-results="${esc(cardKey)}" data-ov-mi="${mi}">${buildOvResultsHtml(cardKey, mi, list, hasCache)}</div>
     </div>`;
   }
 
@@ -2558,7 +2535,8 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       const disp = getCardDisplay(card);
       const mods = getCardMods(card);
       const modsTxt = mods.map(m => (m.zh || "") + " " + (m.mod || "")).join(" ");
-      return `${disp.title} ${disp.subtitle} ${card.name} ${card.base} ${card.slotTag} ${modsTxt}`.toLowerCase().includes(term);
+      const infTxt = (card.influences || []).map(k => INFLUENCE_BY_KEY[k] ? INFLUENCE_BY_KEY[k].search : "").join(" ");
+      return `${disp.title} ${disp.subtitle} ${card.name} ${card.base} ${card.slotTag} ${infTxt} ${modsTxt}`.toLowerCase().includes(term);
     });
 
     if($("equipCountText")) $("equipCountText").textContent = state.renderedCards.length;
@@ -2568,7 +2546,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     if(!c){
       grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:42px 20px;color:var(--text-muted);border:1px dashed #4a3b2c;border-radius:6px">
         <div style="font-size:16px;color:var(--gold-hi);font-weight:700;margin-bottom:8px">目前為空白狀態，尚未匯入角色樣本</div>
-        <div style="font-size:13.5px;margin-bottom:14px">建議先至右上角「🌐 官方與 RePoE 資料庫」匯入 JSON，再匯入 PoB 匯出碼或使用測試 XML 體驗四階段英翻中。</div>
+        <div style="font-size:13.5px;margin-bottom:14px">建議先至右上角「🌐 官方與 RePoE 資料庫」匯入 JSON，再匯入 PoB 匯出碼或使用測試 XML 體驗三階段英翻中。</div>
         <button type="button" class="btn btn-gold" id="emptyGoImportBtn">📥 前往匯入 PoB 資料</button>
       </div>`;
       on("emptyGoImportBtn", "click", () => switchView("import"));
@@ -2600,7 +2578,6 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
             if(m.sourceType === "official") srcBadge = `<span class="src-tag src-official">官方精確</span>`;
             else if(m.sourceType === "repoe") srcBadge = `<span class="src-tag src-repoe">RePoE 遊戲庫${m.id ? " · 已綁ID" : ""}</span>`;
             else if(m.sourceType === "fuzzy") srcBadge = `<span class="src-tag src-fuzzy">模糊比對 ${m.fuzzyScore}%</span>`;
-            else if(m.sourceType === "ai") srcBadge = `<span class="src-tag src-ai">AI 翻譯${m.id ? " · 已綁ID" : ""}</span>`;
             else if(m.sourceType === "manual") srcBadge = `<span class="src-tag src-manual">手動修正</span>`;
             else if(m.sourceType === "unmatched") srcBadge = `<span class="src-tag src-unmatched">未比對</span>`;
 
@@ -2609,10 +2586,6 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
               <input type="number" step="any" data-min-ck="${esc(card.cardKey)}" data-min-mi="${mi}" value="${esc(m.minValue)}" placeholder="${rollHint !== null ? rollHint : "不限"}">
               ${rollHint !== null ? `<button type="button" class="btn btn-default btn-xs" style="height:24px;padding:0 6px" data-fill-ck="${esc(card.cardKey)}" data-fill-mi="${mi}" data-roll="${rollHint}">帶入 ${rollHint}</button>` : ""}
             </div>` : "";
-
-            const aiBtn = (m.sourceType === "unmatched" || m.sourceType === "fuzzy")
-              ? `<button type="button" class="btn btn-purple btn-xs" style="height:24px;padding:0 7px" data-aimod-ck="${esc(card.cardKey)}" data-aimod-mi="${mi}" title="使用 Gemini AI 翻譯此詞綴">✨ AI</button>`
-              : "";
 
             const isEd = !!(state.editingMod && state.editingMod.cardKey === card.cardKey && state.editingMod.mi === mi);
 
@@ -2624,7 +2597,6 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
                   ${(state.showOrigEn && m.mod && displayText !== m.mod) ? `<span class="mod-en-sub">${esc(m.mod)}</span>` : ""}
                 </label>
                 ${minBox}
-                ${aiBtn}
                 <button type="button" class="btn ${isEd ? "btn-sky-solid" : "btn-default"} btn-xs" style="height:24px" data-emod-ck="${esc(card.cardKey)}" data-emod-mi="${mi}">${isEd ? "收合" : "修正"}</button>
               </div>
               ${isEd ? buildOvEditorHtml(card.cardKey, mi, m) : ""}
@@ -2638,6 +2610,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
             <div class="ec-tags">
               <span class="slot-tag">${esc(card.slotTag)}</span>
               <span class="rarity-badge ${rCls}">${esc(rLabels[card.rarity] || card.rarity)}</span>
+              ${(card.influences || []).map(k => { const d = INFLUENCE_BY_KEY[k]; return d ? `<span class="inf-tag inf-${esc(d.key)}" title="${esc(d.en)} 勢力">${esc(d.zh)}</span>` : ""; }).join("")}
               ${disp.foulborn ? `<span class="foulborn-tag">穢生版本</span>` : ""}
               ${renderNameSourceBadge(disp.source)}
             </div>
@@ -2647,8 +2620,17 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
             </div>
           </div>
           <div class="ec-title-row">
-            <div class="ec-title">${esc(disp.title)}</div>
-            ${disp.subtitle ? `<span class="ec-subtitle">(${esc(disp.subtitle)})${disp.baseSource === "repoe_base" ? ` <span class="src-tag src-repoe-base" style="margin-left:4px">RePoE 基底</span>` : ""}</span>` : ""}
+            ${card.rarity === "RARE" ? (() => {
+              const incName = isRareNameChecked(card);
+              const cat = inferTradeCategory(card);
+              return `<label class="ec-title-toggle" title="勾選：搜尋時帶入裝備名稱（基底）與稀有度；未勾選：僅篩選道具分類與稀有度">
+                <input class="modcheck" type="checkbox" data-rare-name-ck="${esc(card.cardKey)}" data-rare-idx="${idx}" ${incName ? "checked" : ""}>
+                <span class="ec-title">${esc(disp.title)}</span>
+              </label>
+              ${disp.subtitle ? `<span class="ec-subtitle">(${esc(disp.subtitle)})${disp.baseSource === "repoe_base" ? ` <span class="src-tag src-repoe-base" style="margin-left:4px">RePoE 基底</span>` : ""}</span>` : ""}
+              <span class="rare-mode-pill ${incName ? "by-name" : ""}" id="rmode-${idx}">${incName ? "搜尋：含裝備名稱" : ("搜尋：僅" + esc(cat.label) + "＋稀有")}</span>`;
+            })() : `<div class="ec-title">${esc(disp.title)}</div>
+            ${disp.subtitle ? `<span class="ec-subtitle">(${esc(disp.subtitle)})${disp.baseSource === "repoe_base" ? ` <span class="src-tag src-repoe-base" style="margin-left:4px">RePoE 基底</span>` : ""}</span>` : ""}`}
           </div>
         </div>
         <div class="ec-body">${modsHtml}</div>
@@ -2677,18 +2659,42 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       option: (m.option !== null && m.option !== undefined) ? m.option : null,
       min: (m.option === null || m.option === undefined) ? m.minValue : undefined
     }));
+    const isRare = card.rarity === "RARE";
+    const includeName = isRare ? isRareNameChecked(card) : true;
+    const cat = isRare ? inferTradeCategory(card) : {option:"", label:""};
+    const kind = card.rarity === "UNIQUE" ? "unique" : (isRare ? "rare" : "other");
     const url = buildTwTradeUrl({
-      kind: card.rarity === "UNIQUE" ? "unique" : "rare",
+      kind,
       name: card.rarity === "UNIQUE" ? disp.searchName : "",
       type: card.rarity !== "UNIQUE" ? disp.searchType : "",
+      includeName,
+      category: cat.option,
       statFilters
     });
-    return {url, disp, statCount:selected.length};
+    const modeDesc = isRare
+      ? (includeName && disp.searchType ? `稀有・含名稱「${disp.searchType}」` : `僅篩選分類：${cat.label}＋稀有`)
+      : "";
+    return {url, disp, statCount:selected.length, modeDesc};
   }
 
   function bindEquipCardEvents(){
     const grid = $("equipGrid");
     if(!grid) return;
+
+    grid.querySelectorAll("[data-rare-name-ck]").forEach(cb => {
+      cb.onchange = () => {
+        const ck = cb.dataset.rareNameCk;
+        const idx = Number(cb.dataset.rareIdx);
+        state.rareIncludeNameMap[ck] = cb.checked;
+        const pill = $("rmode-" + idx);
+        const card = state.renderedCards[idx];
+        if(pill && card){
+          const cat = inferTradeCategory(card);
+          pill.textContent = cb.checked ? "搜尋：含裝備名稱" : ("搜尋：僅" + cat.label + "＋稀有");
+          pill.classList.toggle("by-name", cb.checked);
+        }
+      };
+    });
 
     grid.querySelectorAll("[data-cb-ck]").forEach(cb => {
       cb.onchange = () => {
@@ -2737,8 +2743,8 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       btn.onclick = async () => {
         const card = state.renderedCards[Number(btn.dataset.cardRename)];
         if(!card) return;
-        const kind = card.rarity === "UNIQUE" ? "unique" : "base";
-        const en = kind === "unique" ? card.name : (card.base || card.name);
+        const kind = card.rarity === "UNIQUE" ? "unique" : (card.slotKey === "flask" ? "flask" : "base");
+        const en = (kind === "unique" || card.rarity === "MAGIC" || card.rarity === "NORMAL") ? (card.name || card.base) : (card.base || card.name);
         const cur = resolveItemName(en, kind).zh || en;
         const val = await uiPrompt(`請輸入台服繁體中文名稱\n英文原名：${en}`, cur, "修正中文名稱");
         if(!val || !val.trim()) return;
@@ -2764,9 +2770,9 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       btn.onclick = async () => {
         const card = state.renderedCards[Number(btn.dataset.cardCopylink)];
         if(!card) return;
-        const {url, disp, statCount} = buildCardTradeUrl(card);
+        const {url, disp, statCount, modeDesc} = buildCardTradeUrl(card);
         await safeCopy(url);
-        showNotice(`已複製「${disp.title}」台服賣場連結（已帶入 ${statCount} 條詞綴）`);
+        showNotice(`已複製「${disp.title}」台服賣場連結（${modeDesc ? modeDesc + "，" : ""}已帶入 ${statCount} 條詞綴）`);
       };
     });
 
@@ -2774,38 +2780,9 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       btn.onclick = () => {
         const card = state.renderedCards[Number(btn.dataset.cardTrade)];
         if(!card) return;
-        const {url, disp, statCount} = buildCardTradeUrl(card);
+        const {url, disp, statCount, modeDesc} = buildCardTradeUrl(card);
         window.open(url, "_blank", "noopener");
-        showNotice(`已開啟「${disp.title}」台服官方賣場（已套用 ${statCount} 條詞綴）`);
-      };
-    });
-
-    // Per-modifier Gemini AI translate button
-    grid.querySelectorAll("[data-aimod-ck]").forEach(btn => {
-      btn.onclick = async () => {
-        const ck = btn.dataset.aimodCk, mi = Number(btn.dataset.aimodMi);
-        const mod = (state.cardModsMap[ck] || [])[mi];
-        if(!mod) return;
-        btn.disabled = true;
-        btn.textContent = "…";
-        try{
-          const nk = normStatKey(mod.mod);
-          const k = "mod|" + nk;
-          const res = await callGeminiTranslate([{key:k, type:"modifier", en:mod.mod}]);
-          const zh = res[k];
-          if(!zh) throw Error("未回傳翻譯結果");
-          const rev = reverseLookupTwStatId(zh, mod.kind || "explicit");
-          state.aiCache[k] = {zh, id:rev ? rev.id : null, option:rev ? (rev.option ?? null) : null};
-          state.cardModsMap = {};
-          saveState();
-          updateDbStatusUI();
-          renderEquipView();
-          showNotice(`✨ AI 翻譯完成：「${zh}」${rev ? "（已自動反查綁定官方市集 ID）" : ""}`);
-        }catch(err){
-          showNotice("AI 翻譯失敗：" + err.message, "error");
-          btn.disabled = false;
-          btn.textContent = "✨ AI";
-        }
+        showNotice(`已開啟「${disp.title}」台服官方賣場（${modeDesc ? modeDesc + "，" : ""}已套用 ${statCount} 條詞綴）`);
       };
     });
 
@@ -2818,13 +2795,44 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     });
     grid.querySelectorAll("[data-ov-cancel]").forEach(btn => { btn.onclick = () => { state.editingMod = null; renderEquipView(); }; });
 
+    const bindOvApplyButtons = rootEl => {
+      if(!rootEl) return;
+      rootEl.querySelectorAll("[data-ov-apply]").forEach(btn => {
+        btn.onclick = () => {
+          const ck = btn.dataset.ovApply, mi = Number(btn.dataset.ovMi), ci = Number(btn.dataset.ovCi);
+          const mod = (state.cardModsMap[ck] || [])[mi];
+          if(!mod) return;
+          const list = state.ovSearchCache[ck + "|" + mi] !== undefined ? state.ovSearchCache[ck + "|" + mi] : (mod.candidates || []);
+          const chosen = list[ci];
+          if(!chosen) return;
+          const nk = normStatKey(mod.mod);
+          state.modOverrides[nk] = {id:chosen.id, option:chosen.option ?? null, zh:chosen.zh, en:chosen.en || "", kind:chosen.kind};
+          state.cardModsMap = {};
+          state.editingMod = null;
+          saveState();
+          renderEquipView();
+          showNotice(`已手動綁定「${chosen.zh}」並永久保存於本機`);
+        };
+      });
+    };
+
     const runOvSearch = (ck, mi) => {
       const qInp = grid.querySelector(`[data-ov-query="${CSS.escape(ck)}"][data-ov-mi="${mi}"]`);
       const kSel = grid.querySelector(`[data-ov-kind="${CSS.escape(ck)}"][data-ov-mi="${mi}"]`);
+      const resHost = grid.querySelector(`[data-ov-results="${CSS.escape(ck)}"][data-ov-mi="${mi}"]`);
+      if(!resHost) return;
       const q = (qInp ? qInp.value : "").trim().toLowerCase();
       const kind = kSel ? kSel.value : "all";
       const sk = ck + "|" + mi;
-      if(!q){ delete state.ovSearchCache[sk]; renderEquipView(); return; }
+      const mod = (state.cardModsMap[ck] || [])[mi];
+
+      if(!q){
+        delete state.ovSearchCache[sk];
+        resHost.innerHTML = buildOvResultsHtml(ck, mi, mod ? (mod.candidates || []) : [], false);
+        bindOvApplyButtons(resHost);
+        return;
+      }
+
       const toks = q.split(/\s+/).filter(Boolean);
       const matched = db.allTwStatsList.filter(st => {
         if(kind !== "all" && st.kind !== kind) return false;
@@ -2834,38 +2842,39 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
         id:st.id, option:null, kind:st.kind, kindLabel:KIND_LABELS[st.kind] || "外顯", zh:st.zh, en:st.en, score:1
       }));
       state.ovSearchCache[sk] = matched;
-      renderEquipView();
-      const rInp = $("equipGrid").querySelector(`[data-ov-query="${CSS.escape(ck)}"][data-ov-mi="${mi}"]`);
-      const rSel = $("equipGrid").querySelector(`[data-ov-kind="${CSS.escape(ck)}"][data-ov-mi="${mi}"]`);
-      if(rSel) rSel.value = kind;
-      if(rInp){ rInp.value = q; rInp.focus(); }
+      resHost.innerHTML = buildOvResultsHtml(ck, mi, matched, true);
+      bindOvApplyButtons(resHost);
     };
 
     let ovTimer = null;
     grid.querySelectorAll("[data-ov-query]").forEach(inp => {
-      inp.oninput = () => { clearTimeout(ovTimer); ovTimer = setTimeout(() => runOvSearch(inp.dataset.ovQuery, Number(inp.dataset.ovMi)), 200); };
-      inp.onkeydown = e => { if(e.key === "Enter"){ e.preventDefault(); clearTimeout(ovTimer); runOvSearch(inp.dataset.ovQuery, Number(inp.dataset.ovMi)); } };
+      let isComposing = false;
+      inp.addEventListener("compositionstart", () => {
+        isComposing = true;
+        clearTimeout(ovTimer);
+      });
+      inp.addEventListener("compositionend", () => {
+        isComposing = false;
+        clearTimeout(ovTimer);
+        ovTimer = setTimeout(() => runOvSearch(inp.dataset.ovQuery, Number(inp.dataset.ovMi)), 120);
+      });
+      inp.addEventListener("input", () => {
+        if(isComposing) return;
+        clearTimeout(ovTimer);
+        ovTimer = setTimeout(() => runOvSearch(inp.dataset.ovQuery, Number(inp.dataset.ovMi)), 160);
+      });
+      inp.addEventListener("keydown", e => {
+        if(e.key === "Enter" && !isComposing && !e.isComposing){
+          e.preventDefault();
+          clearTimeout(ovTimer);
+          runOvSearch(inp.dataset.ovQuery, Number(inp.dataset.ovMi));
+        }
+      });
     });
     grid.querySelectorAll("[data-ov-kind]").forEach(sel => { sel.onchange = () => runOvSearch(sel.dataset.ovKind, Number(sel.dataset.ovMi)); });
     grid.querySelectorAll("[data-ov-search]").forEach(btn => { btn.onclick = () => runOvSearch(btn.dataset.ovSearch, Number(btn.dataset.ovMi)); });
 
-    grid.querySelectorAll("[data-ov-apply]").forEach(btn => {
-      btn.onclick = () => {
-        const ck = btn.dataset.ovApply, mi = Number(btn.dataset.ovMi), ci = Number(btn.dataset.ovCi);
-        const mod = (state.cardModsMap[ck] || [])[mi];
-        if(!mod) return;
-        const list = state.ovSearchCache[ck + "|" + mi] !== undefined ? state.ovSearchCache[ck + "|" + mi] : (mod.candidates || []);
-        const chosen = list[ci];
-        if(!chosen) return;
-        const nk = normStatKey(mod.mod);
-        state.modOverrides[nk] = {id:chosen.id, option:chosen.option ?? null, zh:chosen.zh, en:chosen.en || "", kind:chosen.kind};
-        state.cardModsMap = {};
-        state.editingMod = null;
-        saveState();
-        renderEquipView();
-        showNotice(`已手動綁定「${chosen.zh}」並永久保存於本機`);
-      };
-    });
+    bindOvApplyButtons(grid);
 
     grid.querySelectorAll("[data-ov-revert]").forEach(btn => {
       btn.onclick = () => {
@@ -2877,7 +2886,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
         state.editingMod = null;
         saveState();
         renderEquipView();
-        showNotice("已還原為系統四階段自動比對");
+        showNotice("已還原為系統三階段自動比對");
       };
     });
   }
@@ -3027,6 +3036,91 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     else showNotice("官網受瀏覽器 CORS / Cloudflare 阻擋無法直接同步，請點下方官方連結按 Ctrl+S 存成 .json 後手動匯入。", "warn");
   }
 
+
+  /* =========================================================================
+     10b. GitHub Pages Static ./data/ Auto-Sync (V3.3.0)
+     ========================================================================= */
+  const GH_DATA_MANIFEST = [
+    {idbKey:"enStats",             loaded:() => db.counts.enStats > 0,             urls:["./data/official/stats_en.json"],                                                     indexFn:d => ({cnt:indexOfficialStats("en", d), store:d}),            label:"EN Stats"},
+    {idbKey:"twStats",             loaded:() => db.counts.twStats > 0,             urls:["./data/official/stats_tw.json"],                                                     indexFn:d => ({cnt:indexOfficialStats("tw", d), store:d}),            label:"TW Stats"},
+    {idbKey:"enItems",             loaded:() => db.counts.enItems > 0,             urls:["./data/official/items_en.json"],                                                     indexFn:d => ({cnt:indexOfficialItems("en", d), store:d}),            label:"EN Items"},
+    {idbKey:"twItems",             loaded:() => db.counts.twItems > 0,             urls:["./data/official/items_tw.json"],                                                     indexFn:d => ({cnt:indexOfficialItems("tw", d), store:d}),            label:"TW Items"},
+    {idbKey:"repoeEn",             loaded:() => db.repoeCounts.en > 0,             urls:["./data/repoe/stat_translations_en.min.json","./data/repoe/stat_translations_en.json"], indexFn:d => { const r = indexRepoeJson("en", d); return {cnt:r.count, store:d, dual:r.dual}; }, label:"RePoE EN Stats"},
+    {idbKey:"repoeTw",             loaded:() => db.repoeCounts.tw > 0,             urls:["./data/repoe/stat_translations_tw.min.json","./data/repoe/stat_translations_tw.json"], indexFn:d => { const r = indexRepoeJson("tw", d); return {cnt:r.count, store:d, dual:r.dual}; }, label:"RePoE TW Stats"},
+    {idbKey:"repoe_uniques_en",    loaded:() => db.repoeUniquesCounts.en > 0,      urls:["./data/repoe/uniques_en.min.json","./data/repoe/uniques_en.json"],                   indexFn:d => ({cnt:indexRepoeUniques("en", d).count, store:d}),       label:"RePoE EN Uniques"},
+    {idbKey:"repoe_uniques_tw",    loaded:() => db.repoeUniquesCounts.tw > 0,      urls:["./data/repoe/uniques_tw.min.json","./data/repoe/uniques_tw.json"],                   indexFn:d => ({cnt:indexRepoeUniques("tw", d).count, store:d}),       label:"RePoE TW Uniques"},
+    {idbKey:"repoe_base_items_en", loaded:() => db.repoeBaseCounts.en > 0,         urls:["./data/repoe/base_items_en.min.json","./data/repoe/base_items_en.json"],             indexFn:d => { const r = indexRepoeBaseItems("en", d); return {cnt:r.count, store:r.compact}; }, label:"RePoE EN Base"},
+    {idbKey:"repoe_base_items_tw", loaded:() => db.repoeBaseCounts.tw > 0,         urls:["./data/repoe/base_items_tw.min.json","./data/repoe/base_items_tw.json"],             indexFn:d => { const r = indexRepoeBaseItems("tw", d); return {cnt:r.count, store:r.compact}; }, label:"RePoE TW Base"},
+    {idbKey:"repoe_gems_en",       loaded:() => db.repoeGemsCounts.en > 0,         urls:["./data/repoe/gems_en.min.json","./data/repoe/gems_en.json"],                         indexFn:d => { const r = indexRepoeGems("en", d); return {cnt:r.count, store:r.compact}; }, label:"RePoE EN Gems"},
+    {idbKey:"repoe_gems_tw",       loaded:() => db.repoeGemsCounts.tw > 0,         urls:["./data/repoe/gems_tw.min.json","./data/repoe/gems_tw.json"],                         indexFn:d => { const r = indexRepoeGems("tw", d); return {cnt:r.count, store:r.compact}; }, label:"RePoE TW Gems"}
+  ];
+
+  async function fetchFirstJson(urls, force){
+    for(const u of urls){
+      try{
+        const res = await fetch(u, {cache: force ? "no-cache" : "default"});
+        if(!res.ok) continue;
+        return await res.json();
+      }catch(e){}
+    }
+    return null;
+  }
+
+  function setGhSyncStatus(text){
+    const el = $("ghSyncStatusText");
+    if(el) el.textContent = text;
+  }
+
+  async function syncGithubStaticData(force){
+    if(location.protocol !== "http:" && location.protocol !== "https:"){
+      setGhSyncStatus("狀態：目前為本機 file:// 開啟，略過自動同步（上傳至 GitHub Pages 後即自動啟用）");
+      if(force) showNotice("目前為本機 file:// 開啟，瀏覽器限制讀取同資料夾 JSON；請部署到 GitHub Pages 或使用本機靜態伺服器測試。", "warn");
+      return;
+    }
+
+    const btn = $("syncGithubDataBtn");
+    if(btn){ btn.disabled = true; btn.textContent = "同步中…"; }
+    setGhSyncStatus("狀態：正在檢查並同步 ./data/ 雲端資料庫…");
+
+    let syncedFiles = 0;
+
+    const tasks = GH_DATA_MANIFEST.map(async item => {
+      if(!force && item.loaded()) return;
+      const json = await fetchFirstJson(item.urls, force);
+      if(!json) return;
+      try{
+        const res = item.indexFn(json);
+        if(res.dual){
+          await idbSet("repoeEn", res.store);
+          await idbSet("repoeTw", res.store);
+        }else{
+          await idbSet(item.idbKey, res.store);
+        }
+        syncedFiles++;
+      }catch(e){}
+    });
+
+    await Promise.all(tasks);
+
+    if(syncedFiles > 0){
+      state.cardModsMap = {};
+      updateDbStatusUI();
+      renderCurrentView();
+      setGhSyncStatus(`狀態：已從 ./data/ 同步 ${syncedFiles} 份資料庫`);
+      showNotice(`🚀 已自動同步 GitHub ./data/：載入 ${syncedFiles} 份資料庫！`);
+    }else{
+      const allReady = db.counts.enStats > 0 && db.counts.twStats > 0;
+      setGhSyncStatus(allReady
+        ? "狀態：本機快取已是最新（點右側按鈕可強制重新拉取 ./data/）"
+        : "狀態：未在 ./data/ 偵測到可載入的 JSON（請確認檔案已上傳至 data/official/ 與 data/repoe/）");
+      if(force){
+        showNotice("未在 ./data/ 偵測到新的資料庫 JSON，請確認 GitHub 儲存庫的 data/ 資料夾檔名是否正確。", "warn");
+      }
+    }
+
+    if(btn){ btn.disabled = false; btn.textContent = "🔄 立即同步 ./data/ 資料庫"; }
+  }
+
   function bindStaticEvents(){
     on("toggleSidebar", "click", () => { const sb = $("sidebar"); if(sb) sb.classList.toggle("collapsed"); });
     document.querySelectorAll(".side-group-title[data-view]").forEach(el => {
@@ -3040,6 +3134,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     on("doneDbModalBtn", "click", closeDb);
     on("dbModal", "click", e => { if(e.target === $("dbModal")) closeDb(); });
     on("syncOfficialApiBtn", "click", trySyncOfficialApi);
+    on("syncGithubDataBtn", "click", () => syncGithubStaticData(true));
 
     const bindOfficialUpload = (inputId, idbKey, indexFn, label) => {
       on(inputId, "change", async e => {
@@ -3149,6 +3244,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       db.repoeBaseEn = new Map();
       db.repoeBaseTw = new Map();
       db.repoeBaseEnToTw = new Map();
+      db.repoeBaseFlaskKeys = [];
       db.repoeBaseCounts = {en:0, tw:0, paired:0};
       updateDbStatusUI();
       renderCurrentView();
@@ -3190,7 +3286,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
 
     on("clearAllDbBtn", "click", async () => {
       if(!(await uiConfirm("確定清除全部官方 Trade API 與 RePoE 資料庫快取嗎？", "清除資料庫快取"))) return;
-      await Promise.all(["enStats","twStats","enItems","twItems","repoeEn","repoeTw","repoe_uniques_en","repoe_uniques_tw","repoe_base_items_en","repoe_base_items_tw","repoe_gems_en","repoe_gems_tw"].map(idbDel));
+      await Promise.all(["enStats","twStats","enItems","twItems","repoeEn","repoeTw","repoe_uniques_en","repoe_uniques_tw","repoe_base_items_en","repoe_base_items_tw","repoe_gems_en","repoe_gems_tw","repoe_flasks_en","repoe_flasks_tw"].map(idbDel));
       db.enStatsById = Object.create(null); db.twStatsById = Object.create(null);
       db.enNormMap = new Map(); db.twNormMap = new Map(); db.enFuzzyPool = []; db.enTokenIndex = new Map();
       db.allTwStatsList = []; db.rawEnItems = null; db.rawTwItems = null;
@@ -3200,7 +3296,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       db.repoeCounts = {en:0, tw:0, paired:0};
       db.repoeUniquesEn = new Map(); db.repoeUniquesTw = new Map(); db.repoeUniqueEnToTw = new Map();
       db.repoeUniquesCounts = {en:0, tw:0, paired:0};
-      db.repoeBaseEn = new Map(); db.repoeBaseTw = new Map(); db.repoeBaseEnToTw = new Map();
+      db.repoeBaseEn = new Map(); db.repoeBaseTw = new Map(); db.repoeBaseEnToTw = new Map(); db.repoeBaseFlaskKeys = [];
       db.repoeBaseCounts = {en:0, tw:0, paired:0};
       db.repoeGemsEn = new Map(); db.repoeGemsTw = new Map(); db.repoeGemEnToTw = new Map(); db.repoeGemAliasToTw = new Map();
       db.repoeGemsCounts = {en:0, tw:0, paired:0};
@@ -3210,87 +3306,8 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       showNotice("已清除全部本機資料庫快取");
     });
 
-    // AI Modal
-    on("openAiModalBtn", "click", () => {
-      if($("aiApiKeyInput")) $("aiApiKeyInput").value = state.aiApiKey || "";
-      if($("aiModelSelect")) $("aiModelSelect").value = state.aiModel || "gemini-2.5-flash";
-      updateDbStatusUI();
-      if($("aiModal")) $("aiModal").hidden = false;
-    });
-    const closeAi = () => { if($("aiModal")) $("aiModal").hidden = true; };
-    on("closeAiModal", "click", closeAi);
-    on("cancelAiModalBtn", "click", closeAi);
-    on("aiModal", "click", e => { if(e.target === $("aiModal")) closeAi(); });
-    on("saveAiModalBtn", "click", () => {
-      state.aiApiKey = ($("aiApiKeyInput") ? $("aiApiKeyInput").value : "").trim();
-      state.aiModel = ($("aiModelSelect") ? $("aiModelSelect").value : "gemini-2.5-flash").trim();
-      safeStorage.set(STORE_AI_KEY, state.aiApiKey);
-      safeStorage.set(STORE_AI_MODEL, state.aiModel);
-      closeAi();
-      showNotice(`已儲存 Gemini AI 設定（模型：${state.aiModel}）`);
-    });
-    on("testAiConnBtn", "click", async () => {
-      const btn = $("testAiConnBtn");
-      state.aiApiKey = ($("aiApiKeyInput") ? $("aiApiKeyInput").value : "").trim();
-      state.aiModel = ($("aiModelSelect") ? $("aiModelSelect").value : "gemini-2.5-flash").trim();
-      if(btn){ btn.disabled = true; btn.textContent = "測試中…"; }
-      try{
-        const res = await callGeminiTranslate([{key:"t1", type:"modifier", en:"Chance to Block is Lucky"}]);
-        showNotice(`✅ Gemini 連線成功！測試翻譯：Chance to Block is Lucky → ${res.t1 || "OK"}`);
-      }catch(e){
-        showNotice("Gemini 連線測試失敗：" + e.message, "error");
-      }finally{
-        if(btn){ btn.disabled = false; btn.textContent = "🧪 測試連線"; }
-      }
-    });
-    on("clearAiCacheBtn", "click", async () => {
-      if(!(await uiConfirm("確定清除所有已快取的 AI 翻譯紀錄？", "清除 AI 快取"))) return;
-      state.aiCache = {};
-      state.cardModsMap = {};
-      saveState();
-      updateDbStatusUI();
-      renderCurrentView();
-      showNotice("已清除全部 AI 翻譯快取");
-    });
-
-    // Export / Import Backup JSON
-    on("exportJsonBtn", "click", () => {
-      const payload = {
-        version: "3.2.3",
-        characters: state.chars,
-        itemOverrides: state.itemOverrides,
-        modOverrides: state.modOverrides,
-        aiCache: state.aiCache
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], {type:"application/json"});
-      const u = URL.createObjectURL(blob);
-      const a = document.createElement("a"); a.href = u; a.download = "poe-stats-v323-backup.json"; a.click();
-      setTimeout(() => URL.revokeObjectURL(u), 1500);
-      showNotice("已匯出完整備份 JSON（含角色樣本、手動修正與 AI 快取）");
-    });
-    on("importJsonBtn", "click", () => { if($("importJsonFile")) $("importJsonFile").click(); });
-    on("importJsonFile", "change", async e => {
-      const f = e.target.files && e.target.files[0]; if(!f) return;
-      try{
-        const obj = JSON.parse(await f.text());
-        if(!Array.isArray(obj.characters)) throw Error("無效的備份 JSON 格式");
-        if(!(await uiConfirm(`確定匯入 ${obj.characters.length} 筆角色資料與修正紀錄？`, "匯入備份"))) return;
-        obj.characters.forEach(c => { if(c && Array.isArray(c.items) && !state.chars.some(x => x.id === c.id)) state.chars.push(c); });
-        if(obj.itemOverrides) Object.assign(state.itemOverrides, obj.itemOverrides);
-        if(obj.modOverrides) Object.assign(state.modOverrides, obj.modOverrides);
-        if(obj.aiCache) Object.assign(state.aiCache, obj.aiCache);
-        state.selectedCharIdx = Math.max(0, state.chars.length - 1);
-        state.cardModsMap = {};
-        saveState();
-        updateDbStatusUI();
-        switchView("equip");
-        showNotice("JSON 備份匯入完成");
-      }catch(err){ showNotice(err.message, "error"); }
-      e.target.value = "";
-    });
-
     on("clearAllBtn", "click", async () => {
-      if(!(await uiConfirm("確定清空所有已匯入的角色樣本嗎？（不影響官方資料庫與 AI 快取）", "清空樣本"))) return;
+      if(!(await uiConfirm("確定清空所有已匯入的角色樣本嗎？（不影響官方與 RePoE 資料庫快取）", "清空樣本"))) return;
       state.chars = []; state.selectedCharIdx = 0; state.cardModsMap = {};
       saveState(); switchView("import"); showNotice("已清空所有角色樣本");
     });
@@ -3323,6 +3340,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     <Item id="1">Rarity: RARE
 Soul Bane
 Convoking Wand
+Shaper Item
 Implicits: 1
 Minions deal 28% increased Damage
 +1 to Level of all Skill Gems
@@ -3366,12 +3384,28 @@ Prismatic Jewel
 Implicits: 0
 +28 Energy Shield gained for each Enemy Hit while affected by Discipline
 5% increased maximum Life</Item>
+    <Item id="7">Rarity: MAGIC
+Alchemist's Quicksilver Flask of the Cheetah
+Quality: 20
+Implicits: 0
+25% increased effect
+33% reduced Duration
+14% increased Movement Speed during Effect</Item>
+    <Item id="8">Rarity: UNIQUE
+Progenesis
+Amethyst Flask
+Quality: 20
+Implicits: 0
+25% of Life loss from Hits is prevented, then lost over 4 seconds
+35% increased Charges per use</Item>
     <ItemSet id="1">
       <Slot name="Weapon 1" itemId="1"/>
       <Slot name="Weapon 2" itemId="2"/>
       <Slot name="Helmet" itemId="3"/>
       <Slot name="Body Armour" itemId="4"/>
       <Slot name="Belt" itemId="5"/>
+      <Slot name="Flask 1" itemId="7"/>
+      <Slot name="Flask 2" itemId="8"/>
     </ItemSet>
   </Items>
   <Tree><Spec active="true"><Socket nodeId="26725" itemId="6"/></Spec></Tree>
@@ -3414,7 +3448,6 @@ Implicits: 0
 
     on("equipSearchInput", "input", renderEquipView);
     on("resetEquipFilterBtn", "click", () => { if($("equipSearchInput")) $("equipSearchInput").value = ""; state.activeSlotFilter = "all"; renderEquipView(); });
-    on("aiTranslateAllBtn", "click", () => aiTranslateUnmatchedOnCurrentChar("equip"));
     on("copyEquipListBtn", "click", async () => {
       const lines = state.renderedCards.map(c => { const d = getCardDisplay(c); return `[${c.slotTag}] ${d.title}${d.subtitle ? " (" + d.subtitle + ")" : ""}`; });
       await safeCopy(lines.join("\n"));
@@ -3422,7 +3455,6 @@ Implicits: 0
     });
 
     on("gemSearchInput", "input", renderGemsView);
-    on("aiTranslateGemsBtn", "click", () => aiTranslateUnmatchedOnCurrentChar("gems"));
     on("copyGemsListBtn", "click", async () => {
       const lines = state.renderedGems.map(g => `${resolveItemName(g.name, "gem").zh || g.name}\tLv.${g.level || "?"}/${g.quality || "0"}%`);
       await safeCopy(lines.join("\n"));
@@ -3434,12 +3466,11 @@ Implicits: 0
      11. Clean Boot & Restore IndexedDB Catalogs
      ========================================================================= */
   async function restoreIndexedDbCatalogs(){
-    const [enStats, twStats, enItems, twItems, repoeEn, repoeTw, repoeUniqEn, repoeUniqTw, repoeBaseEn, repoeBaseTw, repoeGemsEn, repoeGemsTw, aiBackup] = await Promise.all([
+    const [enStats, twStats, enItems, twItems, repoeEn, repoeTw, repoeUniqEn, repoeUniqTw, repoeBaseEn, repoeBaseTw, repoeGemsEn, repoeGemsTw] = await Promise.all([
       idbGet("enStats"), idbGet("twStats"), idbGet("enItems"), idbGet("twItems"),
       idbGet("repoeEn"), idbGet("repoeTw"), idbGet("repoe_uniques_en"), idbGet("repoe_uniques_tw"),
       idbGet("repoe_base_items_en"), idbGet("repoe_base_items_tw"),
-      idbGet("repoe_gems_en"), idbGet("repoe_gems_tw"),
-      idbGet("aiCacheBackup")
+      idbGet("repoe_gems_en"), idbGet("repoe_gems_tw")
     ]);
     try{ if(enStats) indexOfficialStats("en", enStats); }catch(e){}
     try{ if(twStats) indexOfficialStats("tw", twStats); }catch(e){}
@@ -3453,12 +3484,10 @@ Implicits: 0
     try{ if(repoeBaseTw) indexRepoeBaseItems("tw", repoeBaseTw); }catch(e){}
     try{ if(repoeGemsEn) indexRepoeGems("en", repoeGemsEn); }catch(e){}
     try{ if(repoeGemsTw) indexRepoeGems("tw", repoeGemsTw); }catch(e){}
-    if(aiBackup && typeof aiBackup === "object" && !Object.keys(state.aiCache).length){
-      state.aiCache = aiBackup;
-    }
     state.cardModsMap = {};
     updateDbStatusUI();
     renderCurrentView();
+    await syncGithubStaticData(false);
   }
 
   function initApp(){
@@ -3472,8 +3501,6 @@ Implicits: 0
       if(savedItemOv) state.itemOverrides = JSON.parse(savedItemOv) || {};
       const savedModOv = safeStorage.get(STORE_MOD_OV, "");
       if(savedModOv) state.modOverrides = JSON.parse(savedModOv) || {};
-      const savedAi = safeStorage.get(STORE_AI_CACHE, "");
-      if(savedAi) state.aiCache = JSON.parse(savedAi) || {};
     }catch(e){}
 
     try{
