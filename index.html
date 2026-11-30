@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>POE 裝備統計助手 V3.5.1</title>
+<title>POE 裝備統計助手 V3.5.2</title>
 <style>
 :root{
   --page-bg:#0b0a09;
@@ -450,7 +450,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
 .realm-pill.tw{background:rgba(200,162,90,.2);color:#f3d89d;border:1px solid rgba(200,162,90,.48)}
 .realm-pill.en{background:rgba(68,100,145,.28);color:#9ec4f7;border:1px solid rgba(116,162,222,.5)}
 
-/* Market Auto-Monitor View (V3.5.1) */
+/* Market Auto-Monitor View (V3.5.2) */
 .notify-grid{display:grid;grid-template-columns:1fr 1.25fr;gap:14px}
 .notify-box{background:#110f0d;border:1px solid #3c3125;border-radius:6px;padding:14px 16px}
 .notify-box h3{margin:0 0 6px;font-family:var(--font-serif);font-size:15px;color:var(--gold-hi)}
@@ -477,7 +477,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
 }
 
 
-/* Manual Monitor Modal (V3.5.1) */
+/* Manual Monitor Modal (V3.5.2) */
 .modal-card.dialog-lg{width:min(860px,100%)}
 .manual-grid-top{display:grid;grid-template-columns:130px 160px 1fr;gap:11px;align-items:start}
 .manual-grid-sub{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:11px;align-items:start}
@@ -542,7 +542,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     <div class="brand">
       <span class="brand-logo">P</span>
       <span>POE 裝備統計</span>
-      <span class="ver-pill">V3.5.1</span>
+      <span class="ver-pill">V3.5.2</span>
     </div>
   </div>
   <div class="topbar-right">
@@ -643,6 +643,10 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
             <input type="checkbox" id="showOrigEnCheck" style="width:15px;height:15px;accent-color:#c8a25a;margin:0;cursor:pointer">
             顯示原文
           </label>
+          <label style="display:inline-flex;align-items:center;gap:5px;font-size:13px;color:#e2c4ff;cursor:pointer;font-weight:600;user-select:none" title="開啟時，外顯詞綴若有對應的官方偽屬性（總計），將預設改用偽屬性進行賣場搜尋與監控">
+            <input type="checkbox" id="preferPseudoCheck" style="width:15px;height:15px;accent-color:#a78bfa;margin:0;cursor:pointer">
+            外顯改用偽屬性
+          </label>
         </div>
         <span style="font-size:12.5px;color:var(--text-muted)">三階段比對：官方精確 → RePoE 遊戲庫 → 模糊比對</span>
       </div>
@@ -674,7 +678,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       </div>
     </section>
 
-    <!-- View 4: Market Auto-Monitor (V3.5.1) -->
+    <!-- View 4: Market Auto-Monitor (V3.5.2) -->
     <div id="view-monitor" hidden>
       <section class="card">
         <div class="card-header">
@@ -1013,7 +1017,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
   </div>
 </div>
 
-<!-- Manual Add Monitor Modal (V3.5.1) -->
+<!-- Manual Add Monitor Modal (V3.5.2) -->
 <div class="modal-backdrop" id="manualMonitorModal" hidden>
   <div class="modal-card dialog-lg">
     <div class="modal-head">
@@ -1082,7 +1086,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
               <option value="fractured">破裂詞綴</option>
               <option value="crafted">工藝詞綴</option>
               <option value="enchant">附魔</option>
-              <option value="pseudo">偽造總和</option>
+              <option value="pseudo">偽屬性 (pseudo)</option>
             </select>
           </div>
           <div style="flex:1;min-width:190px">
@@ -1324,7 +1328,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
   ];
   const SLOT_MAP = {};
   SLOT_DEFS.forEach((s, idx) => { SLOT_MAP[s.key] = {...s, order:idx}; });
-  const KIND_LABELS = {explicit:"外顯", implicit:"固定屬性", enchant:"附魔", fractured:"破裂", crafted:"工藝", pseudo:"總和"};
+  const KIND_LABELS = {explicit:"外顯", implicit:"固定屬性", enchant:"附魔", fractured:"破裂", crafted:"工藝", pseudo:"偽屬性"};
 
   const CLASS_ZH = {
     marauder:"野蠻人", ranger:"遊俠", witch:"女巫", duelist:"決鬥者",
@@ -1402,6 +1406,18 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       .replace(/部分$/g, "");
   }
 
+  function pseudoEnKey(s){
+    return normStatKey(s)
+      .replace(/\btotal\b/g, " ")
+      .replace(/\bto\b/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function pseudoZhKey(s){
+    return compactZhKey(s).replace(/總計/g, "");
+  }
+
   function extractRolls(s){
     const cleaned = String(s || "").replace(/\{[^}]*\}/g, "");
     const m = cleaned.match(/[-+]?\d+(?:\.\d+)?/g);
@@ -1457,6 +1473,8 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     enNormMap: new Map(),             // normEn -> Array<{id, kind, option, en}>
     twNormMap: new Map(),             // normTw -> Array<{id, kind, option, tw}>
     twCompactMap: new Map(),          // compactZh -> Array<{id, kind, option, tw}>
+    pseudoEnMap: new Map(),           // pseudoEnKey -> {id, kind, option, en}
+    pseudoTwMap: new Map(),           // pseudoZhKey -> {id, kind, option, tw}
     enFuzzyPool: [],                  // Array<{id, kind, en, norm, tokens}>
     enTokenIndex: new Map(),          // token -> Array<poolIdx>
     allTwStatsList: [],               // Array<{id, kind, zh, en}>
@@ -1564,6 +1582,17 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     if(lang === "en"){
       db.enStatsById = byId;
       db.enNormMap = normMap;
+      const pEnMap = new Map();
+      for(const [id, entry] of Object.entries(byId)){
+        if(!id.startsWith("pseudo.") || !entry || !entry.text) continue;
+        const pk = pseudoEnKey(entry.text);
+        if(!pk) continue;
+        const prev = pEnMap.get(pk);
+        if(!prev || (id.includes("pseudo_total_") && !prev.id.includes("pseudo_total_"))){
+          pEnMap.set(pk, {id, kind:"pseudo", option:null, en:entry.text});
+        }
+      }
+      db.pseudoEnMap = pEnMap;
       db.counts.enStats = count;
       rebuildFuzzyIndex();
     }else{
@@ -1578,6 +1607,17 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
         arr.forEach(item => dest.push(item));
       });
       db.twCompactMap = cMap;
+      const pTwMap = new Map();
+      for(const [id, entry] of Object.entries(byId)){
+        if(!id.startsWith("pseudo.") || !entry || !entry.text) continue;
+        const pk = pseudoZhKey(entry.text);
+        if(!pk) continue;
+        const prev = pTwMap.get(pk);
+        if(!prev || (id.includes("pseudo_total_") && !prev.id.includes("pseudo_total_"))){
+          pTwMap.set(pk, {id, kind:"pseudo", option:null, tw:entry.text});
+        }
+      }
+      db.pseudoTwMap = pTwMap;
       db.counts.twStats = count;
     }
     rebuildTwStatsList();
@@ -2010,6 +2050,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     itemOverrides: {},  // "unique|Svalinn" -> {zh}
     modOverrides: {},   // normEn -> {id, option, zh, en, kind}
     showOrigEn: safeStorage.get("poeStatsV32_showOrigEn", "false") === "true",
+    preferPseudo: safeStorage.get("poeStatsV32_preferPseudo", "true") !== "false",
     cardModsMap: {},
     rareIncludeNameMap: {},
     editingMod: null,
@@ -2341,6 +2382,56 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     return out;
   }
 
+  function findPseudoCounterpart(modText, zhText){
+    if(db.pseudoEnMap && db.pseudoEnMap.size){
+      const pkEn = pseudoEnKey(modText);
+      const hitEn = pkEn ? db.pseudoEnMap.get(pkEn) : null;
+      if(hitEn){
+        const twText = getOfficialTwText(hitEn.id, null);
+        return {id:hitEn.id, option:null, kind:"pseudo", zh:twText || zhText || hitEn.en, en:hitEn.en};
+      }
+    }
+    if(zhText && db.pseudoTwMap && db.pseudoTwMap.size){
+      const pkZh = pseudoZhKey(zhText);
+      const hitZh = pkZh ? db.pseudoTwMap.get(pkZh) : null;
+      if(hitZh){
+        const enEntry = db.enStatsById[hitZh.id];
+        return {id:hitZh.id, option:null, kind:"pseudo", zh:hitZh.tw, en:enEntry ? enEntry.text : modText};
+      }
+    }
+    return null;
+  }
+
+  function maybeUpgradeExplicitToPseudo(res, pref){
+    if(!state.preferPseudo || pref !== "explicit" || !res || res.sourceType === "manual") return res;
+    if(res.kind !== "explicit" && res.kind !== "pseudo") return res;
+    if(res.kind === "pseudo") return res;
+    const pHit = findPseudoCounterpart(res.mod, res.zh);
+    if(!pHit) return res;
+    const cands = [];
+    const seen = new Set();
+    const pushCand = c => {
+      if(!c || !c.id || seen.has(c.id)) return;
+      seen.add(c.id);
+      cands.push(c);
+    };
+    pushCand({id:pHit.id, option:null, kind:"pseudo", kindLabel:KIND_LABELS.pseudo, zh:pHit.zh, en:pHit.en, score:1});
+    if(res.id){
+      pushCand({id:res.id, option:res.option ?? null, kind:res.kind, kindLabel:res.kindLabel || "外顯", zh:res.zh, en:res.en, score:1});
+    }
+    (res.candidates || []).forEach(pushCand);
+    return {
+      ...res,
+      id: pHit.id,
+      option: null,
+      kind: "pseudo",
+      kindLabel: KIND_LABELS.pseudo,
+      zh: pHit.zh || res.zh,
+      en: pHit.en || res.en,
+      candidates: cands
+    };
+  }
+
   function matchSingleMod(entry){
     const modText = typeof entry === "string" ? entry : (entry.text || "");
     const pref = (typeof entry === "object" && entry.preferred) ? entry.preferred : "explicit";
@@ -2362,11 +2453,11 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     if(/[\u3400-\u9fff]/.test(modText) && !/[A-Za-z]{3,}/.test(modText)){
       const rev = reverseLookupTwStatId(modText, pref);
       const k = rev ? rev.kind : pref;
-      return {
+      return maybeUpgradeExplicitToPseudo({
         mod:modText, id:rev ? rev.id : null, option:rev ? rev.option : null, kind:k, kindLabel:KIND_LABELS[k] || "外顯",
         zh:modText, en:modText, rolls, sourceType:rev ? "official" : "native", fuzzyScore:0,
         checked:false, minValue:"", candidates:[]
-      };
+      }, pref);
     }
 
     // Stage 1: Official Trade API Exact Match (EN stats -> ID -> TW stats)
@@ -2376,14 +2467,14 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
                 || exactHits.find(h => getOfficialTwText(h.id, h.option));
       if(pick){
         const twText = getOfficialTwText(pick.id, pick.option);
-        return {
+        return maybeUpgradeExplicitToPseudo({
           mod:modText, id:pick.id, option:pick.option ?? null, kind:pick.kind, kindLabel:KIND_LABELS[pick.kind] || "外顯",
           zh:twText, en:pick.text || modText, rolls, sourceType:"official", fuzzyScore:1,
           checked:false, minValue:"", candidates:exactHits.map(h => ({
             id:h.id, option:h.option ?? null, kind:h.kind, kindLabel:KIND_LABELS[h.kind] || "外顯",
             zh:getOfficialTwText(h.id, h.option) || h.text, en:h.text, score:1
           })).filter(c => c.zh)
-        };
+        }, pref);
       }
     }
 
@@ -2401,22 +2492,22 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
         rev = {id:cands[0].id, option:cands[0].option ?? null, kind:cands[0].kind};
       }
       const k = rev ? rev.kind : pref;
-      return {
+      return maybeUpgradeExplicitToPseudo({
         mod:modText, id:rev ? rev.id : null, option:rev ? rev.option : null, kind:k, kindLabel:KIND_LABELS[k] || "外顯",
         zh:bestRepoe.zh, en:bestRepoe.en || modText, rolls, sourceType:"repoe", fuzzyScore:0,
         checked:false, minValue:"", candidates:cands
-      };
+      }, pref);
     }
 
     // Stage 3: Official EN Fuzzy Match (Top 6 Candidates, >= 68% auto-applied)
     const fuzzyCands = findFuzzyCandidates(nk, pref, 6);
     if(fuzzyCands.length && fuzzyCands[0].score >= 0.68){
       const top = fuzzyCands[0];
-      return {
+      return maybeUpgradeExplicitToPseudo({
         mod:modText, id:top.id, option:top.option ?? null, kind:top.kind, kindLabel:top.kindLabel,
         zh:top.zh, en:top.en, rolls, sourceType:"fuzzy", fuzzyScore:Math.round(top.score * 100),
         checked:false, minValue:"", candidates:fuzzyCands
-      };
+      }, pref);
     }
 
     // Unmatched fallback
@@ -2878,7 +2969,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
             <option value="fractured">破裂詞綴</option>
             <option value="crafted">工藝詞綴</option>
             <option value="enchant">附魔</option>
-            <option value="pseudo">偽造總和</option>
+            <option value="pseudo">偽屬性 (pseudo)</option>
           </select>
         </div>
         <div style="flex:1;min-width:130px">
@@ -3217,6 +3308,13 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
         if(kind !== "all" && st.kind !== kind) return false;
         const hay = (st.zh + " " + st.en + " " + st.id).toLowerCase();
         return toks.every(t => hay.includes(t));
+      }).sort((a, b) => {
+        if(kind === "all" && state.preferPseudo){
+          const pa = a.kind === "pseudo" ? 0 : (a.kind === "explicit" ? 1 : 2);
+          const pb = b.kind === "pseudo" ? 0 : (b.kind === "explicit" ? 1 : 2);
+          if(pa !== pb) return pa - pb;
+        }
+        return a.zh.length - b.zh.length;
       }).slice(0, 30).map(st => ({
         id:st.id, option:null, kind:st.kind, kindLabel:KIND_LABELS[st.kind] || "外顯", zh:st.zh, en:st.en, score:1
       }));
@@ -3842,7 +3940,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
 
 
   /* =========================================================================
-     10d. Manual Add Monitor Modal Logic (V3.5.1)
+     10d. Manual Add Monitor Modal Logic (V3.5.2)
      ========================================================================= */
   let manualSelectedStats = [];
   let manualStatSearchCache = [];
@@ -3977,6 +4075,13 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
         if(kind !== "all" && st.kind !== kind) return false;
         const hay = (st.zh + " " + st.en + " " + st.id).toLowerCase();
         return toks.every(t => hay.includes(t));
+      }).sort((a, b) => {
+        if(kind === "all" && state.preferPseudo){
+          const pa = a.kind === "pseudo" ? 0 : (a.kind === "explicit" ? 1 : 2);
+          const pb = b.kind === "pseudo" ? 0 : (b.kind === "explicit" ? 1 : 2);
+          if(pa !== pb) return pa - pb;
+        }
+        return a.zh.length - b.zh.length;
       }).slice(0, 30).map(st => ({
         id: st.id, option: null, zh: st.zh, en: st.en, kind: st.kind, kindLabel: KIND_LABELS[st.kind] || "外顯"
       }));
@@ -4187,7 +4292,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       if(!(await uiConfirm("確定清除全部官方 Trade API 與 RePoE 資料庫快取嗎？", "清除資料庫快取"))) return;
       await Promise.all(["enStats","twStats","enItems","twItems","repoeEn","repoeTw","repoe_uniques_en","repoe_uniques_tw","repoe_base_items_en","repoe_base_items_tw","repoe_gems_en","repoe_gems_tw","repoe_flasks_en","repoe_flasks_tw"].map(idbDel));
       db.enStatsById = Object.create(null); db.twStatsById = Object.create(null);
-      db.enNormMap = new Map(); db.twNormMap = new Map(); db.twCompactMap = new Map(); db.enFuzzyPool = []; db.enTokenIndex = new Map();
+      db.enNormMap = new Map(); db.twNormMap = new Map(); db.twCompactMap = new Map(); db.pseudoEnMap = new Map(); db.pseudoTwMap = new Map(); db.enFuzzyPool = []; db.enTokenIndex = new Map();
       db.allTwStatsList = []; db.rawEnItems = null; db.rawTwItems = null;
       db.itemEnToTw = {unique:new Map(), base:new Map(), gem:new Map()};
       db.counts = {enStats:0, twStats:0, enItems:0, twItems:0};
@@ -4333,7 +4438,7 @@ Implicits: 0
     });
     on("goEquipFromImportBtn", "click", () => switchView("equip"));
 
-    // Realm Switcher & Per-Realm League Controls (V3.5.1)
+    // Realm Switcher & Per-Realm League Controls (V3.5.2)
     const applyRealmUI = (silent) => {
       const isEn = state.realm === "en";
       document.querySelectorAll("#realmSwitch .realm-btn").forEach(b => {
@@ -4380,6 +4485,16 @@ Implicits: 0
       safeStorage.set("poeStatsV32_showOrigEn", String(state.showOrigEn));
       if(state.activeView === "equip") renderEquipView();
     });
+    if($("preferPseudoCheck")) $("preferPseudoCheck").checked = state.preferPseudo;
+    on("preferPseudoCheck", "change", () => {
+      state.preferPseudo = !!($("preferPseudoCheck") && $("preferPseudoCheck").checked);
+      safeStorage.set("poeStatsV32_preferPseudo", String(state.preferPseudo));
+      state.cardModsMap = {};
+      if(state.activeView === "equip") renderEquipView();
+      showNotice(state.preferPseudo
+        ? "已開啟「外顯改用偽屬性」：外顯詞綴將優先以官方偽屬性（總計）進行搜尋與監控"
+        : "已關閉「外顯改用偽屬性」：恢復使用原始外顯詞綴搜尋");
+    });
 
     on("equipSearchInput", "input", renderEquipView);
     on("resetEquipFilterBtn", "click", () => { if($("equipSearchInput")) $("equipSearchInput").value = ""; state.activeSlotFilter = "all"; renderEquipView(); });
@@ -4396,7 +4511,7 @@ Implicits: 0
       showNotice(`已複製 ${lines.length} 顆技能寶石`);
     });
 
-    // Monitor View Events (V3.5.1)
+    // Monitor View Events (V3.5.2)
     on("copyClientIdBtn", "click", async () => {
       await safeCopy(clientId);
       showNotice("已複製你的專屬監控代碼：" + clientId);
@@ -4470,7 +4585,7 @@ Implicits: 0
       showNotice("已清空通知紀錄");
     });
 
-    // Manual Add Monitor Modal Events (V3.5.1)
+    // Manual Add Monitor Modal Events (V3.5.2)
     const closeManualModal = () => {
       if($("manualMonitorModal")) $("manualMonitorModal").hidden = true;
       if($("manualItemMenu")) $("manualItemMenu").hidden = true;
