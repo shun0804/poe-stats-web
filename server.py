@@ -1240,7 +1240,7 @@ def resolve_rare_category(slot='', base=''):
     return ''
 
 
-def build_trade_query(name, league, kind='unique', base='', stat_ids=None, stat_filters=None, status_option='securable', slot=''):
+def build_trade_query(name, league, kind='unique', base='', stat_ids=None, stat_filters=None, status_option='securable', slot='', category='', include_name=False):
     if not isinstance(league, str) or not league.strip() or len(league) > 100:
         raise ValueError('請填入正確的台服聯盟名稱')
     if kind not in ('unique', 'gem', 'rare'):
@@ -1265,9 +1265,12 @@ def build_trade_query(name, league, kind='unique', base='', stat_ids=None, stat_
             clean_name = sanitize_tw_unique_name(name)
             query['name'] = clean_name
         else:
-            cat = resolve_rare_category(slot, base)
-            if cat:
-                query['filters']['type_filters']['filters']['category'] = {'option': cat}
+            if include_name and base and re.search(r'[\u3400-\u9fff]', base):
+                query['type'] = base.strip()
+            else:
+                cat = (category or '').strip() or resolve_rare_category(slot, base)
+                if cat:
+                    query['filters']['type_filters']['filters']['category'] = {'option': cat}
         if stat_ids:
             if (
                 not isinstance(stat_ids, list)
@@ -1318,8 +1321,8 @@ def build_trade_query(name, league, kind='unique', base='', stat_ids=None, stat_
     return query
 
 
-def build_direct_q_url(name, league, kind='unique', base='', stat_ids=None, stat_filters=None, status_option='securable', slot=''):
-    query = build_trade_query(name, league, kind, base, stat_ids, stat_filters, status_option=status_option, slot=slot)
+def build_direct_q_url(name, league, kind='unique', base='', stat_ids=None, stat_filters=None, status_option='securable', slot='', category='', include_name=False):
+    query = build_trade_query(name, league, kind, base, stat_ids, stat_filters, status_option=status_option, slot=slot, category=category, include_name=include_name)
     q_json = json.dumps({'query': query, 'sort': {'price': 'asc'}}, ensure_ascii=False, separators=(',', ':'))
     return (
         'https://pathofexile.tw/trade/search/'
@@ -1329,8 +1332,8 @@ def build_direct_q_url(name, league, kind='unique', base='', stat_ids=None, stat
     )
 
 
-def execute_trade_search(name, league, kind='unique', base='', stat_ids=None, stat_filters=None, status_option='securable', slot=''):
-    query = build_trade_query(name, league, kind, base, stat_ids, stat_filters, status_option=status_option, slot=slot)
+def execute_trade_search(name, league, kind='unique', base='', stat_ids=None, stat_filters=None, status_option='securable', slot='', category='', include_name=False):
+    query = build_trade_query(name, league, kind, base, stat_ids, stat_filters, status_option=status_option, slot=slot, category=category, include_name=include_name)
     payload = json.dumps({'query': query, 'sort': {'price': 'asc'}}, ensure_ascii=False).encode('utf-8')
     url = 'https://pathofexile.tw/api/trade/search/' + urllib.parse.quote(league.strip(), safe='')
     req = urllib.request.Request(
@@ -1557,6 +1560,8 @@ def run_single_monitor_check(client_id, monitor_id, is_initial=False):
             'stat_filters': mon.get('statFilters', []),
             'status_option': mon.get('statusOption', 'securable'),
             'slot': mon.get('slot', ''),
+            'category': mon.get('category', ''),
+            'include_name': bool(mon.get('includeName', False)),
         }
         seen_set = set(mon.get('seenIds', []))
         display_name = mon['displayName']
@@ -2073,7 +2078,7 @@ class Handler(BaseHTTPRequestHandler):
         route = parsed.path
         qs = urllib.parse.parse_qs(parsed.query)
         if route == '/health':
-            self.reply({'ok': True, 'version': '2.36-web'})
+            self.reply({'ok': True, 'version': '3.4.0-web'})
             return
         if route == '/api/catalogue-status':
             try:
@@ -2111,6 +2116,20 @@ class Handler(BaseHTTPRequestHandler):
                     'alerts': bucket['alerts'],
                     'discordWebhook': bucket['discordWebhook'],
                 })
+            return
+        if route.startswith('/data/') and route.endswith('.json'):
+            data_root = (ROOT / 'data').resolve()
+            target = (ROOT / route.lstrip('/')).resolve()
+            if data_root in target.parents and target.is_file():
+                body = target.read_bytes()
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json; charset=utf-8')
+                self.send_header('Content-Length', str(len(body)))
+                self.send_header('Cache-Control', 'public, max-age=300')
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            self.send_error(404)
             return
         if route not in ('/', '/index.html'):
             self.send_error(404)
@@ -2236,7 +2255,9 @@ class Handler(BaseHTTPRequestHandler):
                 if kind == 'rare' and not d_name:
                     d_name = base or '自訂稀有裝備'
                 slot_val = str(data.get('slot', '')).strip()
-                build_trade_query(q_name, league, kind, base, stat_ids, stat_filters, status_option=status_opt, slot=slot_val)
+                cat_val = str(data.get('category', '')).strip()
+                inc_name = bool(data.get('includeName', False))
+                build_trade_query(q_name, league, kind, base, stat_ids, stat_filters, status_option=status_opt, slot=slot_val, category=cat_val, include_name=inc_name)
                 mid = uuid.uuid4().hex[:10]
                 now_ts = time.time()
                 mon_obj = {
@@ -2247,6 +2268,8 @@ class Handler(BaseHTTPRequestHandler):
                     'kind': kind,
                     'base': base,
                     'slot': slot_val,
+                    'category': cat_val,
+                    'includeName': inc_name,
                     'statIds': stat_ids,
                     'statFilters': stat_filters,
                     'condSummary': cond_summary,
@@ -2389,7 +2412,7 @@ if __name__ == '__main__':
     host = '0.0.0.0'
     port = int(os.environ.get('PORT', '8766'))
     httpd = ThreadingHTTPServer((host, port), Handler)
-    print(f'POE 裝備統計 V2.36 (修復星團珠寶附魔選項詞綴無法搜尋的問題): http://{host}:{port}/')
+    print(f'POE 裝備統計 V3.4.0 (整合 V3.3.3 暗黑介面與 ./data/ 靜態資料庫 + 10 分鐘背景自動監控): http://{host}:{port}/')
     is_cloud = any(os.environ.get(k) for k in ('PORT', 'RENDER', 'ZEABUR', 'RAILWAY_ENVIRONMENT', 'FLY_APP_NAME'))
     if not is_cloud:
         threading.Timer(0.8, lambda: webbrowser.open(f'http://127.0.0.1:{port}/')).start()

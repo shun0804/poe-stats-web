@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>POE 裝備統計助手 V3.3.3</title>
+<title>POE 裝備統計助手 V3.4.0</title>
 <style>
 :root{
   --page-bg:#0b0a09;
@@ -423,7 +423,35 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
 .db-cnt.repoe-ok{background:rgba(99,102,241,.22);color:#a5b4fc;border-color:rgba(129,140,248,.55)}
 .db-item-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 
+
+/* Market Auto-Monitor View (V3.4.0) */
+.notify-grid{display:grid;grid-template-columns:1fr 1.25fr;gap:14px}
+.notify-box{background:#110f0d;border:1px solid #3c3125;border-radius:6px;padding:14px 16px}
+.notify-box h3{margin:0 0 6px;font-family:var(--font-serif);font-size:15px;color:var(--gold-hi)}
+.sync-bar{
+  margin-top:14px;padding:11px 14px;border-radius:6px;
+  background:#10151d;border:1px solid #2d4466;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+.cond-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.cond-tag{
+  display:inline-block;background:rgba(62,209,201,.12);border:1px solid rgba(62,209,201,.38);
+  color:#8be8e3;font-size:12px;padding:1px 8px;border-radius:3px;font-weight:600;
+}
+.status-pill{
+  display:inline-block;padding:2px 9px;border-radius:3px;font-size:12px;font-weight:700;line-height:1.4;
+}
+.status-pill.ok{background:rgba(27,162,155,.22);color:#5eead4;border:1px solid rgba(45,212,191,.5)}
+.status-pill.paused{background:rgba(120,113,108,.24);color:#c7bfb2;border:1px solid rgba(140,130,118,.45)}
+.status-pill.err{background:rgba(158,42,43,.28);color:#ffb4b0;border:1px solid rgba(217,83,79,.55)}
+.mode-tag{
+  display:inline-block;margin-left:7px;padding:1px 7px;border-radius:3px;
+  font-size:11.5px;font-weight:700;background:rgba(200,162,90,.2);color:#f3d89d;border:1px solid rgba(200,162,90,.48);
+  vertical-align:middle;
+}
+
 @media(max-width:900px){
+  .notify-grid{grid-template-columns:1fr}
   .sidebar{position:fixed;top:56px;bottom:0;left:0;z-index:95;box-shadow:4px 0 18px rgba(0,0,0,.75)}
   .workspace{padding:14px 14px 36px}
   .db-grid{grid-template-columns:1fr}
@@ -447,7 +475,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     <div class="brand">
       <span class="brand-logo">P</span>
       <span>POE 裝備統計</span>
-      <span class="ver-pill">V3.3.3</span>
+      <span class="ver-pill">V3.4.0</span>
     </div>
   </div>
   <div class="topbar-right">
@@ -478,6 +506,12 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       <div class="side-group-title" data-view="gems">
         <span><i class="ico">💎</i>技能寶石</span>
         <span class="side-badge" id="badge-gems">0</span>
+      </div>
+    </div>
+    <div class="side-group">
+      <div class="side-group-title" data-view="monitor">
+        <span><i class="ico">🔔</i>市場自動監控</span>
+        <span class="side-badge" id="badge-monitors">0</span>
       </div>
     </div>
   </aside>
@@ -567,6 +601,99 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
         </table>
       </div>
     </section>
+
+    <!-- View 4: Market Auto-Monitor (V3.4.0) -->
+    <div id="view-monitor" hidden>
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">🔔 通知方式設定（支援瀏覽器自動備份，喚醒後自動還原）</h2>
+          <span class="hint-text" style="margin:0">每 10 分鐘自動巡檢台服市集（每人上限 8 項監控）</span>
+        </div>
+        <div class="notify-grid">
+          <div class="notify-box">
+            <h3>🖥 網頁桌面通知 &amp; 提示音效</h3>
+            <p class="hint-text" style="margin:4px 0 11px;font-size:13.5px">
+              通知權限狀態：<strong id="notifPermStatus" style="color:var(--text-main)">檢查中…</strong>
+            </p>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <button type="button" class="btn btn-sky-solid btn-sm" id="enableBrowserNotif">開啟桌面通知並測試音效</button>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:13.5px;cursor:pointer;font-weight:600;color:var(--text-sub)">
+                <input type="checkbox" id="soundEnabled" checked style="width:16px;height:16px;accent-color:#c8a25a;margin:0">
+                啟用提示音效
+              </label>
+            </div>
+          </div>
+
+          <div class="notify-box">
+            <h3>💬 Discord Webhook 推播（自動備份至本機瀏覽器）</h3>
+            <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
+              <input type="text" id="discordWebhookInput" placeholder="貼上 https://discord.com/api/webhooks/..." style="flex:1;min-width:200px">
+              <button type="button" class="btn btn-gold btn-sm" id="saveDiscordBtn">儲存</button>
+              <button type="button" class="btn btn-default btn-sm" id="testDiscordBtn">測試發送</button>
+            </div>
+            <p class="hint-text" style="margin:6px 0 0">你的 Webhook 與監控清單會自動備份在本機瀏覽器中，即使雲端主機休眠或重新部署也會自動還原。</p>
+          </div>
+        </div>
+
+        <div class="sync-bar">
+          <div style="font-size:13px;color:var(--text-sub)">
+            <strong style="color:var(--gold-hi)">🔑 你的專屬監控代碼：</strong>
+            <code id="clientIdDisplay" style="background:#0c0b09;padding:2px 8px;border-radius:4px;border:1px solid #446491;color:#9ec4f7;font-weight:700"></code>
+            <span style="color:var(--text-muted);margin-left:6px">（換裝置輸入相同代碼即可同步監控清單）</span>
+          </div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap">
+            <button type="button" class="btn btn-default btn-xs" id="copyClientIdBtn">複製代碼</button>
+            <button type="button" class="btn btn-sky btn-xs" id="switchClientIdBtn">輸入其他代碼同步</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">⏱ 監控中的裝備清單（每 10 分鐘自動檢查）</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn btn-amber btn-sm" id="setAllSecurableBtn" title="將所有監控切換為「即刻購買」並重建賣場連結">全部轉為即刻購買</button>
+            <button type="button" class="btn btn-sky btn-sm" id="checkAllMonitorsBtn">立即全部檢查一次</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>監控裝備與數值條件</th>
+                <th style="width:110px">聯盟</th>
+                <th style="width:95px">目前在售</th>
+                <th style="width:165px">檢查時間</th>
+                <th style="width:95px">狀態</th>
+                <th style="width:250px">操作</th>
+              </tr>
+            </thead>
+            <tbody id="monitorTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">🆕 新上架商品通知紀錄</h2>
+          <button type="button" class="btn btn-default btn-sm" id="clearAlertsBtn">清空通知紀錄</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:95px">時間</th>
+                <th>裝備名稱</th>
+                <th style="width:130px">標價</th>
+                <th style="width:150px">賣家角色</th>
+                <th style="width:120px">操作</th>
+              </tr>
+            </thead>
+            <tbody id="alertsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
   </main>
 </div>
 
@@ -2641,6 +2768,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
             <button type="button" class="btn btn-default btn-xs" data-card-rename="${idx}">修正名稱</button>
           </div>
           <div class="ec-foot-group">
+            <button type="button" class="btn btn-amber btn-sm" data-card-monitor="${idx}">🔔 監控</button>
             <button type="button" class="btn btn-gold btn-sm" data-card-trade="${idx}">🔍 一鍵搜尋</button>
           </div>
         </div>
@@ -2786,6 +2914,10 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
       };
     });
 
+    grid.querySelectorAll("[data-card-monitor]").forEach(btn => {
+      btn.onclick = () => addCardMonitor(Number(btn.dataset.cardMonitor), btn);
+    });
+
     grid.querySelectorAll("[data-emod-ck]").forEach(btn => {
       btn.onclick = () => {
         const ck = btn.dataset.emodCk, mi = Number(btn.dataset.emodMi);
@@ -2916,6 +3048,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
         <td>
           <div class="op-group">
             <button type="button" class="btn btn-gold btn-xs" data-gem-trade="${i}">🔍 一鍵搜尋</button>
+            <button type="button" class="btn btn-amber btn-xs" data-gem-monitor="${i}">🔔 監控</button>
             <button type="button" class="btn btn-sky btn-xs" data-gem-link="${i}">📋 複製連結</button>
             <button type="button" class="btn btn-default btn-xs" data-gem-edit="${i}">修正</button>
             <button type="button" class="btn btn-default btn-xs" data-gem-copy="${i}">複製名稱</button>
@@ -2933,6 +3066,9 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
         window.open(url, "_blank", "noopener");
         showNotice(`已開啟寶石「${queryName}」台服官方賣場`);
       };
+    });
+    tbody.querySelectorAll("[data-gem-monitor]").forEach(btn => {
+      btn.onclick = () => addGemMonitor(Number(btn.dataset.gemMonitor), btn);
     });
     tbody.querySelectorAll("[data-gem-link]").forEach(btn => {
       btn.onclick = async () => {
@@ -2972,6 +3108,7 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
   function renderCurrentView(){
     if(state.activeView === "equip") renderEquipView();
     else if(state.activeView === "gems") renderGemsView();
+    else if(state.activeView === "monitor"){ updateNotifStatusUI(); refreshMonitorView(); }
     else updateBadges();
   }
 
@@ -2981,12 +3118,12 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     document.querySelectorAll(".side-group-title[data-view]").forEach(el => {
       el.classList.toggle("active", el.dataset.view === view);
     });
-    ["import","equip","gems"].forEach(v => {
+    ["import","equip","gems","monitor"].forEach(v => {
       const sec = $("view-" + v);
       if(sec) sec.hidden = (v !== view);
     });
-    const titles = {import:"PoB 匯出碼匯入", equip:"裝備統計清單", gems:"技能寶石清單"};
-    const crumbs = {import:"資料匯入", equip:"裝備統計清單", gems:"技能寶石"};
+    const titles = {import:"PoB 匯出碼匯入", equip:"裝備統計清單", gems:"技能寶石清單", monitor:"市場自動監控（每 10 分鐘巡檢）"};
+    const crumbs = {import:"資料匯入", equip:"裝備統計清單", gems:"技能寶石", monitor:"市場自動監控"};
     if($("pageTitle")) $("pageTitle").textContent = titles[view] || "裝備統計清單";
     if($("breadcrumb")) $("breadcrumb").innerHTML = `<span>🏠</span><span>/</span><span class="cur">${crumbs[view] || ""}</span>`;
     const actions = $("pageActions");
@@ -3119,6 +3256,331 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     }
 
     if(btn){ btn.disabled = false; btn.textContent = "🔄 立即同步 ./data/ 資料庫"; }
+  }
+
+
+  /* =========================================================================
+     10c. Market Auto-Monitor Engine (Render Backend + Browser Auto-Backup)
+     ========================================================================= */
+  function getClientId(){
+    let cid = safeStorage.get("poeClientId", "");
+    if(!/^[A-Za-z0-9_-]{6,64}$/.test(cid)){
+      cid = "poe_" + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
+      safeStorage.set("poeClientId", cid);
+    }
+    return cid;
+  }
+  let clientId = getClientId();
+  let soundEnabled = safeStorage.get("poeSoundEnabled", "true") !== "false";
+  let monitorData = {monitors:[], alerts:[], discordWebhook:""};
+  let restoreAttempted = {};
+
+  async function apiPost(path, payload){
+    const res = await fetch(path, {
+      method: "POST",
+      headers: {"Content-Type":"application/json", "X-Client-Id":clientId},
+      body: JSON.stringify(payload || {})
+    });
+    const d = await res.json();
+    if(!d.ok) throw Error(d.error || "後端處理失敗");
+    return d;
+  }
+
+  function saveMonitorBackup(d){
+    try{
+      const payload = {
+        discordWebhook: d.discordWebhook || "",
+        monitors: (d.monitors || []).map(m => ({
+          name: m.queryName,
+          displayName: m.displayName,
+          league: m.league,
+          kind: m.kind,
+          base: m.base || "",
+          slot: m.slot || "",
+          category: m.category || "",
+          includeName: !!m.includeName,
+          statIds: m.statIds || [],
+          statFilters: m.statFilters || [],
+          condSummary: m.condSummary || "",
+          statusOption: m.statusOption || "securable"
+        }))
+      };
+      safeStorage.set("poeMonitorBackup_" + clientId, JSON.stringify(payload));
+    }catch(e){}
+  }
+
+  async function tryRestoreFromBackup(){
+    try{
+      const raw = safeStorage.get("poeMonitorBackup_" + clientId, "");
+      if(!raw) return false;
+      const bak = JSON.parse(raw);
+      const hasWh = !!(bak.discordWebhook && bak.discordWebhook.trim());
+      const mons = Array.isArray(bak.monitors) ? bak.monitors : [];
+      if(!hasWh && mons.length === 0) return false;
+      if(hasWh) await apiPost("/api/monitors/settings", {discordWebhook: bak.discordWebhook.trim()});
+      let restoredCount = 0, failedCount = 0;
+      for(const m of mons.slice().reverse()){
+        try{ await apiPost("/api/monitors/add", m); restoredCount++; }
+        catch(e){ failedCount++; }
+      }
+      if(hasWh || restoredCount > 0){
+        const errNote = failedCount > 0 ? `（另有 ${failedCount} 項未成功還原，可手動補建）` : "";
+        showNotice(`偵測到伺服器剛從休眠或重新部署恢復，已自動還原你的 Discord Webhook${restoredCount ? ` 與 ${restoredCount} 項監控設定` : ""}${errNote}！`, failedCount > 0 ? "warn" : "");
+        return true;
+      }
+      return false;
+    }catch(e){ return false; }
+  }
+
+  function playAlertSound(){
+    if(!soundEnabled) return;
+    try{
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if(!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+      [880, 1174.66].forEach((freq, idx) => {
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.16);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.16);
+        gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.16 + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.16 + 0.55);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now + idx * 0.16); osc.stop(now + idx * 0.16 + 0.6);
+      });
+    }catch(e){}
+  }
+
+  function updateNotifStatusUI(){
+    const el = $("notifPermStatus");
+    if(el){
+      if(!("Notification" in window)){ el.textContent = "此瀏覽器不支援桌面通知"; el.style.color = "var(--danger)"; }
+      else if(Notification.permission === "granted"){ el.textContent = "已開啟授權 ✅"; el.style.color = "#5eead4"; }
+      else if(Notification.permission === "denied"){ el.textContent = "已被瀏覽器封鎖 ❌（請從網址列左側鎖頭圖示允許）"; el.style.color = "var(--danger)"; }
+      else { el.textContent = "尚未開啟（點擊右側按鈕啟用）"; el.style.color = "#ebb366"; }
+    }
+    if($("soundEnabled")) $("soundEnabled").checked = soundEnabled;
+    if($("clientIdDisplay")) $("clientIdDisplay").textContent = clientId;
+  }
+
+  function showBrowserNotification(title, body, url){
+    if(!("Notification" in window) || Notification.permission !== "granted") return;
+    try{
+      const n = new Notification(title, {body});
+      n.onclick = () => { window.focus(); if(url) window.open(url, "_blank", "noopener"); n.close(); };
+    }catch(e){}
+  }
+
+  function formatTs(ts){
+    if(!ts) return "—";
+    return new Date(ts * 1000).toTimeString().slice(0, 8);
+  }
+
+  async function addCardMonitor(idx, btn){
+    const card = state.renderedCards[idx];
+    if(!card) return;
+    const league = ($("leagueInput") ? $("leagueInput").value : "").trim() || "巫影密會";
+    const disp = getCardDisplay(card);
+    const mods = getCardMods(card);
+    const selected = mods.filter(m => m.checked && m.id);
+    const statIds = selected.map(m => m.id);
+    const statFilters = selected.map(m => {
+      const o = {id: m.id};
+      if(m.option !== null && m.option !== undefined) o.option = m.option;
+      else if(m.minValue !== "" && m.minValue !== null && m.minValue !== undefined && !isNaN(Number(m.minValue))) o.min = Number(m.minValue);
+      return o;
+    });
+    const condParts = selected.map(m => {
+      const hasMin = m.minValue !== "" && m.minValue !== null && m.minValue !== undefined && !isNaN(Number(m.minValue));
+      return (m.option === null || m.option === undefined) && hasMin ? `${m.zh} (≥ ${m.minValue})` : (m.zh || m.mod);
+    });
+    const isRare = card.rarity === "RARE";
+    const includeName = isRare ? isRareNameChecked(card) : false;
+    const cat = isRare ? inferTradeCategory(card) : {option:"", label:""};
+    const kind = card.rarity === "UNIQUE" ? "unique" : "rare";
+    const queryName = card.rarity === "UNIQUE" ? (disp.searchName || disp.title) : (disp.searchType || disp.title);
+    if(disp.foulborn) condParts.unshift(`穢生版本（搜尋「${queryName}」）`);
+
+    if("Notification" in window && Notification.permission === "default"){
+      Notification.requestPermission().catch(() => {});
+    }
+    if(btn) btn.disabled = true;
+    try{
+      const res = await apiPost("/api/monitors/add", {
+        name: queryName,
+        displayName: disp.title,
+        league,
+        kind,
+        base: disp.searchType || card.base || "",
+        slot: card.slot || "",
+        category: cat.option || "",
+        includeName,
+        statIds,
+        statFilters,
+        condSummary: condParts.join(" ｜ "),
+        statusOption: "securable"
+      });
+      await pollMonitors(true);
+      const total = res.initial ? (res.initial.total ?? 0) : 0;
+      showNotice(`🔔 已加入 10 分鐘自動監控：「${disp.title}」（目前線上在售 ${total} 筆，有新上架將立即通知）`, disp.foulborn ? "warn" : "");
+    }catch(e){
+      showNotice("加入監控失敗：" + e.message, "error");
+    }finally{
+      if(btn) btn.disabled = false;
+    }
+  }
+
+  async function addGemMonitor(idx, btn){
+    const g = state.renderedGems[idx];
+    if(!g) return;
+    const league = ($("leagueInput") ? $("leagueInput").value : "").trim() || "巫影密會";
+    const r = resolveItemName(g.name, "gem");
+    const queryName = r.zh || g.name;
+    if(btn) btn.disabled = true;
+    try{
+      const res = await apiPost("/api/monitors/add", {
+        name: queryName,
+        displayName: queryName,
+        league,
+        kind: "gem",
+        statIds: [],
+        statFilters: [],
+        condSummary: `Lv.${g.level || "?"} / ${g.quality || "0"}%`,
+        statusOption: "securable"
+      });
+      await pollMonitors(true);
+      const total = res.initial ? (res.initial.total ?? 0) : 0;
+      showNotice(`🔔 已加入寶石 10 分鐘監控：「${queryName}」（目前線上在售 ${total} 筆）`);
+    }catch(e){
+      showNotice("加入寶石監控失敗：" + e.message, "error");
+    }finally{
+      if(btn) btn.disabled = false;
+    }
+  }
+
+  function refreshMonitorView(){
+    if($("clientIdDisplay")) $("clientIdDisplay").textContent = clientId;
+    if($("discordWebhookInput") && document.activeElement !== $("discordWebhookInput")){
+      $("discordWebhookInput").value = monitorData.discordWebhook || "";
+    }
+    const mons = monitorData.monitors || [];
+    const alerts = monitorData.alerts || [];
+    const tbody = $("monitorTableBody");
+    if(tbody){
+      tbody.innerHTML = mons.map(m => {
+        const condHtml = m.condSummary
+          ? `<div class="cond-tags">${m.condSummary.split(" ｜ ").map(c => `<span class="cond-tag">${esc(c)}</span>`).join("")}</div>`
+          : `<div style="font-size:12px;color:var(--text-muted);margin-top:2px">無指定詞綴（任何新上架即通知）</div>`;
+        const errHtml = m.lastError ? `<div style="font-size:12px;color:#f28c86;margin-top:4px">異常：${esc(m.lastError)}</div>` : "";
+        const statusPill = m.lastError
+          ? `<span class="status-pill err">檢查異常</span>`
+          : (m.enabled ? `<span class="status-pill ok">監控中</span>` : `<span class="status-pill paused">已暫停</span>`);
+        const statusLabels = {securable:"即刻購買", available:"即刻購買與面對面", online:"面對面(在線)", onlineleague:"在線(聯盟)", any:"任何"};
+        const modeLabel = statusLabels[m.statusOption || "securable"] || "即刻購買";
+        const timeInfo = `<div>上次：${formatTs(m.lastChecked)}</div><div style="font-size:12px;color:var(--text-muted)">下次：${m.enabled ? formatTs(m.nextCheck) : "已暫停"}</div>`;
+        return `<tr>
+          <td>
+            <div style="font-weight:700;color:var(--gold-hi);font-size:15px">${esc(m.displayName)}<span class="mode-tag">${esc(modeLabel)}</span></div>
+            ${condHtml}${errHtml}
+          </td>
+          <td>${esc(m.league)}</td>
+          <td><strong style="color:var(--text-main)">${m.lastTotal ?? 0}</strong> 筆</td>
+          <td>${timeInfo}</td>
+          <td>${statusPill}</td>
+          <td>
+            <div class="op-group">
+              <button type="button" class="btn btn-sky btn-xs" data-mon-check="${esc(m.id)}">立即檢查</button>
+              ${m.lastUrl ? `<a class="btn btn-gold btn-xs" href="${esc(m.lastUrl)}" target="_blank" rel="noopener">開啟賣場</a>` : ""}
+              <button type="button" class="btn btn-default btn-xs" data-mon-toggle="${esc(m.id)}">${m.enabled ? "暫停" : "啟用"}</button>
+              <button type="button" class="btn btn-danger btn-xs" data-mon-del="${esc(m.id)}">刪除</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="6" style="text-align:center;padding:28px;color:var(--text-muted)">目前沒有監控中的裝備，可在「裝備統計清單」或「技能寶石」點擊「🔔 監控」加入</td></tr>`;
+
+      tbody.querySelectorAll("[data-mon-check]").forEach(b => {
+        b.onclick = async () => {
+          b.disabled = true; b.textContent = "檢查中…";
+          try{
+            const r = await apiPost("/api/monitors/check", {id: b.dataset.monCheck});
+            await pollMonitors(true);
+            const nc = r.result ? (r.result.newCount ?? 0) : 0;
+            showNotice(nc > 0 ? `檢查完成！發現 ${nc} 筆新上架商品！` : `檢查完成，目前共 ${r.result ? (r.result.total ?? 0) : 0} 筆在售，尚無新增商品。`);
+          }catch(e){ showNotice(e.message, "error"); }
+          finally{ b.disabled = false; }
+        };
+      });
+      tbody.querySelectorAll("[data-mon-toggle]").forEach(b => {
+        b.onclick = async () => { await apiPost("/api/monitors/toggle", {id: b.dataset.monToggle}); await pollMonitors(true); };
+      });
+      tbody.querySelectorAll("[data-mon-del]").forEach(b => {
+        b.onclick = async () => {
+          if(!(await uiConfirm("確定刪除此監控項目？", "刪除監控"))) return;
+          await apiPost("/api/monitors/delete", {id: b.dataset.monDel});
+          await pollMonitors(true);
+          showNotice("已刪除監控項目");
+        };
+      });
+    }
+
+    const atbody = $("alertsTableBody");
+    if(atbody){
+      atbody.innerHTML = alerts.map(a => {
+        const modsSub = (a.mods && a.mods.length) ? `<div style="font-size:12px;color:var(--text-muted);margin-top:2px">${esc(a.mods.slice(0, 3).join(" / "))}</div>` : "";
+        return `<tr>
+          <td>${esc(a.time || "")}</td>
+          <td><div style="font-weight:700;color:var(--gold-hi)">${esc(a.displayName)} <span style="font-size:12px;color:var(--text-muted);font-weight:400">(${esc(a.league)})</span></div>${modsSub}</td>
+          <td><strong style="color:#ebb366">${esc(a.price)}</strong></td>
+          <td>${esc(a.seller)}</td>
+          <td><a class="btn btn-gold btn-xs" href="${esc(a.url)}" target="_blank" rel="noopener">前往賣場</a></td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted)">尚無新上架商品通知紀錄</td></tr>`;
+    }
+  }
+
+  async function pollMonitors(skipNotify){
+    if(location.protocol !== "http:" && location.protocol !== "https:") return;
+    try{
+      const res = await fetch("/api/monitors?cid=" + encodeURIComponent(clientId), {headers: {"X-Client-Id": clientId}});
+      if(!res.ok) return;
+      const d = await res.json();
+      if(!d.ok) return;
+
+      const bakRaw = safeStorage.get("poeMonitorBackup_" + clientId, "");
+      let hasBak = false;
+      if(bakRaw){
+        try{
+          const b = JSON.parse(bakRaw);
+          hasBak = !!((b.discordWebhook && b.discordWebhook.trim()) || (Array.isArray(b.monitors) && b.monitors.length > 0));
+        }catch(e){}
+      }
+      if(!restoreAttempted[clientId] && hasBak && (d.monitors || []).length === 0){
+        restoreAttempted[clientId] = true;
+        const restored = await tryRestoreFromBackup();
+        if(restored) return pollMonitors(true);
+      }
+      restoreAttempted[clientId] = true;
+      saveMonitorBackup(d);
+
+      monitorData = d;
+      const activeCount = (d.monitors || []).filter(m => m.enabled).length;
+      if($("badge-monitors")) $("badge-monitors").textContent = activeCount;
+
+      const unnotified = (d.alerts || []).filter(a => !a.browserNotified);
+      if(unnotified.length && !skipNotify){
+        playAlertSound();
+        const first = unnotified[0];
+        const title = unnotified.length === 1
+          ? `🔔 POE 新商品：${first.displayName}（${first.price}）`
+          : `🔔 POE 市集發現 ${unnotified.length} 筆新上架商品！`;
+        const body = unnotified.slice(0, 3).map(a => `• ${a.displayName}｜${a.price}｜賣家：${a.seller}`).join("\n");
+        showBrowserNotification(title, body, first.url);
+        showNotice(`${title} — 點擊左側「市場自動監控」查看詳情`);
+        await apiPost("/api/monitors/ack", {ids: unnotified.map(a => a.id)});
+      }
+      if(state.activeView === "monitor") refreshMonitorView();
+    }catch(e){}
   }
 
   function bindStaticEvents(){
@@ -3460,6 +3922,80 @@ Implicits: 0
       await safeCopy(lines.join("\n"));
       showNotice(`已複製 ${lines.length} 顆技能寶石`);
     });
+
+    // Monitor View Events (V3.4.0)
+    on("copyClientIdBtn", "click", async () => {
+      await safeCopy(clientId);
+      showNotice("已複製你的專屬監控代碼：" + clientId);
+    });
+    on("switchClientIdBtn", "click", async () => {
+      const val = await uiPrompt("請輸入你的專屬監控代碼（6~64 碼英數字，跨裝置輸入相同代碼即可同步監控清單）：", clientId, "同步監控代碼");
+      if(!val || !val.trim()) return;
+      const cleaned = val.trim();
+      if(!/^[A-Za-z0-9_-]{6,64}$/.test(cleaned)){ showNotice("代碼格式不正確（需為 6~64 碼英文、數字、底線或連字號）", "error"); return; }
+      clientId = cleaned;
+      safeStorage.set("poeClientId", clientId);
+      updateNotifStatusUI();
+      await pollMonitors(true);
+      showNotice("已切換至監控代碼：" + clientId);
+    });
+    on("enableBrowserNotif", "click", async () => {
+      if(!("Notification" in window)){ showNotice("此瀏覽器不支援桌面通知", "error"); return; }
+      const perm = await Notification.requestPermission();
+      updateNotifStatusUI();
+      playAlertSound();
+      if(perm === "granted"){
+        showBrowserNotification("🔔 POE 市集監控通知測試", "桌面通知與提示音效已就緒！有新商品時會自動跳出此通知。", "https://pathofexile.tw/trade");
+        showNotice("已開啟桌面通知並播放測試音效");
+      }else{
+        showNotice("未能取得桌面通知權限，請確認瀏覽器設定（音效仍可正常播放）", "warn");
+      }
+    });
+    on("soundEnabled", "change", () => {
+      soundEnabled = !!($("soundEnabled") && $("soundEnabled").checked);
+      safeStorage.set("poeSoundEnabled", String(soundEnabled));
+      if(soundEnabled) playAlertSound();
+    });
+    on("saveDiscordBtn", "click", async () => {
+      try{
+        await apiPost("/api/monitors/settings", {discordWebhook: ($("discordWebhookInput") ? $("discordWebhookInput").value : "").trim()});
+        await pollMonitors(true);
+        showNotice("Discord Webhook 設定已儲存（已同步備份至本機瀏覽器）");
+      }catch(e){ showNotice(e.message, "error"); }
+    });
+    on("testDiscordBtn", "click", async () => {
+      const b = $("testDiscordBtn"); if(b) b.disabled = true;
+      try{
+        const wh = ($("discordWebhookInput") ? $("discordWebhookInput").value : "").trim();
+        if(wh){ await apiPost("/api/monitors/settings", {discordWebhook: wh}); await pollMonitors(true); }
+        await apiPost("/api/monitors/test-discord", {discordWebhook: wh});
+        showNotice("已發送測試通知到 Discord 頻道！");
+      }catch(e){ showNotice(e.message, "error"); }
+      finally{ if(b) b.disabled = false; }
+    });
+    on("setAllSecurableBtn", "click", async () => {
+      const b = $("setAllSecurableBtn"); if(b) b.disabled = true;
+      try{
+        const r = await apiPost("/api/monitors/set-all-status", {statusOption: "securable"});
+        await pollMonitors(true);
+        showNotice(`已將所有監控切換為「即刻購買」並重建賣場連結（共更新 ${r.updated} 項）。`);
+      }catch(e){ showNotice(e.message, "error"); }
+      finally{ if(b) b.disabled = false; }
+    });
+    on("checkAllMonitorsBtn", "click", async () => {
+      const b = $("checkAllMonitorsBtn"); if(b) b.disabled = true;
+      try{
+        const r = await apiPost("/api/monitors/check", {});
+        await pollMonitors(true);
+        showNotice(`已檢查 ${r.checked} 項監控，發現 ${r.newCount} 筆新上架商品。`);
+      }catch(e){ showNotice(e.message, "error"); }
+      finally{ if(b) b.disabled = false; }
+    });
+    on("clearAlertsBtn", "click", async () => {
+      await apiPost("/api/monitors/clear-alerts", {});
+      await pollMonitors(true);
+      showNotice("已清空通知紀錄");
+    });
   }
 
   /* =========================================================================
@@ -3508,6 +4044,8 @@ Implicits: 0
       updateDbStatusUI();
       switchView(state.chars.length ? "equip" : "import");
       restoreIndexedDbCatalogs();
+      pollMonitors(true);
+      setInterval(() => pollMonitors(false), 10000);
     }catch(e){
       showNotice("初始化發生異常：" + (e && e.message ? e.message : String(e)), "error");
     }
