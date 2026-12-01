@@ -332,6 +332,7 @@ input::placeholder,textarea::placeholder{color:#6a6052}
 .affix-crafted{background:rgba(158,228,255,.15);color:#a6e7ff;border:1px solid rgba(158,228,255,.42)}
 .affix-enchant{background:rgba(196,181,253,.16);color:#d3c5ff;border:1px solid rgba(196,181,253,.42)}
 .affix-pseudo{background:rgba(216,180,254,.16);color:#e2c4ff;border:1px solid rgba(216,180,254,.42)}
+.src-pseudo-auto{background:rgba(168,85,247,.2);color:#e9d5ff;border:1px solid rgba(192,132,252,.5)}
 
 /* 4-Stage Source Badges */
 .src-tag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:3px;font-size:11px;font-weight:600;vertical-align:middle}
@@ -2501,6 +2502,93 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
   }
 
   /* =========================================================================
+     7b. Dynamic Rare Explicit -> Pseudo Stat Resolver (Auto-Detects Official DB)
+     ========================================================================= */
+  const PSEUDO_MULTI_EXPANSIONS = [
+    [/^\+#% to fire and cold resistances$/i, ["+#% to fire resistance", "+#% to cold resistance"]],
+    [/^\+#% to fire and lightning resistances$/i, ["+#% to fire resistance", "+#% to lightning resistance"]],
+    [/^\+#% to cold and lightning resistances$/i, ["+#% to cold resistance", "+#% to lightning resistance"]]
+  ];
+
+  function buildPseudoCandidateKeys(enCore){
+    const core = String(enCore || "").trim().toLowerCase();
+    if(!core) return [];
+    const cands = new Set();
+    // 1) "+# to X" -> "+# total to X" & "+# total X" (e.g. "+# to maximum life" -> "+# total maximum life")
+    const mPlusTo = core.match(/^\+#\s+to\s+(.+)$/);
+    if(mPlusTo){
+      const rest = mPlusTo[1];
+      cands.add(normStatKey(`+# total to ${rest}`));
+      cands.add(normStatKey(`+# total ${rest}`));
+      if(rest.startsWith("maximum ")){
+        cands.add(normStatKey(`+# total to ${rest.slice(8)}`));
+      }
+    }
+    // 2) "+#% to X" -> "+#% total to X" & "+#% total X"
+    const mPctTo = core.match(/^\+#%\s+to\s+(.+)$/);
+    if(mPctTo){
+      const rest = mPctTo[1];
+      cands.add(normStatKey(`+#% total to ${rest}`));
+      cands.add(normStatKey(`+#% total ${rest}`));
+    }
+    // 3) "#% increased X" -> "#% total increased X"
+    const mInc = core.match(/^#%\s+increased\s+(.+)$/);
+    if(mInc){
+      cands.add(normStatKey(`#% total increased ${mInc[1]}`));
+    }
+    // 4) Generic fallback: insert "total" right after placeholder
+    const generic = core.replace(/^([+-]?#%?\s+)/, "$1total ");
+    if(generic !== core) cands.add(normStatKey(generic));
+    return Array.from(cands);
+  }
+
+  function findPseudoForSingleExplicit(enCore){
+    const cands = buildPseudoCandidateKeys(enCore);
+    for(const ck of cands){
+      const hits = db.enNormMap.get(ck) || [];
+      const pHit = hits.find(h => h.kind === "pseudo" && getOfficialTwText(h.id, h.option))
+                || hits.find(h => h.kind === "pseudo");
+      if(pHit){
+        return {
+          id: pHit.id,
+          option: pHit.option ?? null,
+          zh: getOfficialTwText(pHit.id, pHit.option) || pHit.text,
+          en: pHit.text
+        };
+      }
+    }
+    return null;
+  }
+
+  function resolveRareExplicitPseudoTargets(card, modObj){
+    if(!card || card.rarity !== "RARE") return null;
+    const modKind = modObj.id ? String(modObj.id).split(".")[0] : (modObj.kind || "explicit");
+    if(modKind !== "explicit" || !modObj.id || !db.enNormMap.size) return null;
+
+    const rawTemplate = String(modObj.en || modObj.mod || "")
+      .replace(/\{[^}]*\}/g, "")
+      .replace(/\((?:implicit|crafted|fractured|enchant|scourge|crucible|local|global|unscalable|mutated)\)/gi, "")
+      .replace(/\(\s*[-+]?\d+(?:\.\d+)?\s*[-–—]\s*[-+]?\d+(?:\.\d+)?\s*\)/g, "#")
+      .replace(/[-+]?\d+(?:\.\d+)?/g, "#")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+
+    if(!rawTemplate) return null;
+
+    // Handle dual-resistance explicit lines that map to two pseudo resistance totals
+    for(const [re, parts] of PSEUDO_MULTI_EXPANSIONS){
+      if(re.test(rawTemplate)){
+        const resolved = parts.map(findPseudoForSingleExplicit).filter(Boolean);
+        return resolved.length === parts.length ? resolved : null;
+      }
+    }
+
+    const single = findPseudoForSingleExplicit(rawTemplate);
+    return single ? [single] : null;
+  }
+
+  /* =========================================================================
      8. Official Trade URL Builder (TW pathofexile.tw / Global pathofexile.com)
      ========================================================================= */
   function getRealmLabel(realm){ return (realm || state.realm) === "en" ? "國際服" : "台服"; }
@@ -2950,6 +3038,12 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
             else if(m.sourceType === "manual") srcBadge = `<span class="src-tag src-manual">手動修正</span>`;
             else if(m.sourceType === "unmatched") srcBadge = `<span class="src-tag src-unmatched">未比對</span>`;
 
+            const pseudoPreview = resolveRareExplicitPseudoTargets(card, m);
+            if(pseudoPreview && pseudoPreview.length){
+              const pNames = pseudoPreview.map(p => p.zh).join(" / ");
+              srcBadge += `<span class="src-tag src-pseudo-auto" title="稀有裝備外顯詞綴搜尋時將自動轉為偽造屬性：${esc(pNames)}">搜尋轉偽造</span>`;
+            }
+
             const minBox = (m.id && !hasOpt) ? `<div class="ec-min-box">
               <span style="font-size:12px;color:var(--text-muted)">≥</span>
               <input type="number" step="any" data-min-ck="${esc(card.cardKey)}" data-min-mi="${mi}" value="${esc(m.minValue)}" placeholder="${rollHint !== null ? rollHint : "不限"}">
@@ -3026,11 +3120,25 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     const disp = getCardDisplay(card);
     const mods = getCardMods(card);
     const selected = mods.filter(m => m.checked && m.id);
-    const statFilters = selected.map(m => ({
-      id: m.id,
-      option: (m.option !== null && m.option !== undefined) ? m.option : null,
-      min: (m.option === null || m.option === undefined) ? m.minValue : undefined
-    }));
+    const statFilters = [];
+    selected.forEach(m => {
+      const pseudoTargets = resolveRareExplicitPseudoTargets(card, m);
+      if(pseudoTargets && pseudoTargets.length){
+        pseudoTargets.forEach(pt => {
+          statFilters.push({
+            id: pt.id,
+            option: (pt.option !== null && pt.option !== undefined) ? pt.option : null,
+            min: (pt.option === null || pt.option === undefined) ? m.minValue : undefined
+          });
+        });
+      }else{
+        statFilters.push({
+          id: m.id,
+          option: (m.option !== null && m.option !== undefined) ? m.option : null,
+          min: (m.option === null || m.option === undefined) ? m.minValue : undefined
+        });
+      }
+    });
     const isRare = card.rarity === "RARE";
     const includeName = isRare ? isRareNameChecked(card) : true;
     const cat = isRare ? inferTradeCategory(card) : {option:"", label:""};
@@ -3634,16 +3742,30 @@ tbody tr:hover{background:rgba(200,162,90,.06)}
     const disp = getCardDisplay(card);
     const mods = getCardMods(card);
     const selected = mods.filter(m => m.checked && m.id);
-    const statIds = selected.map(m => m.id);
-    const statFilters = selected.map(m => {
-      const o = {id: m.id};
-      if(m.option !== null && m.option !== undefined) o.option = m.option;
-      else if(m.minValue !== "" && m.minValue !== null && m.minValue !== undefined && !isNaN(Number(m.minValue))) o.min = Number(m.minValue);
-      return o;
-    });
-    const condParts = selected.map(m => {
+    const statIds = [];
+    const statFilters = [];
+    const condParts = [];
+    selected.forEach(m => {
       const hasMin = m.minValue !== "" && m.minValue !== null && m.minValue !== undefined && !isNaN(Number(m.minValue));
-      return (m.option === null || m.option === undefined) && hasMin ? `${m.zh} (≥ ${m.minValue})` : (m.zh || m.mod);
+      const pseudoTargets = resolveRareExplicitPseudoTargets(card, m);
+      if(pseudoTargets && pseudoTargets.length){
+        pseudoTargets.forEach(pt => {
+          statIds.push(pt.id);
+          const o = {id: pt.id};
+          if(pt.option !== null && pt.option !== undefined) o.option = pt.option;
+          else if(hasMin) o.min = Number(m.minValue);
+          statFilters.push(o);
+          const label = isEn ? pt.en : pt.zh;
+          condParts.push((pt.option === null || pt.option === undefined) && hasMin ? `[偽造] ${label} (≥ ${m.minValue})` : `[偽造] ${label}`);
+        });
+      }else{
+        statIds.push(m.id);
+        const o = {id: m.id};
+        if(m.option !== null && m.option !== undefined) o.option = m.option;
+        else if(hasMin) o.min = Number(m.minValue);
+        statFilters.push(o);
+        condParts.push((m.option === null || m.option === undefined) && hasMin ? `${m.zh} (≥ ${m.minValue})` : (m.zh || m.mod));
+      }
     });
     const isRare = card.rarity === "RARE";
     const includeName = isRare ? isRareNameChecked(card) : false;
